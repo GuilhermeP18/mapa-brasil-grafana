@@ -1,11 +1,14 @@
-# data-src
+# De onde vem o desenho dos estados
 
-Coloque aqui o GeoJSON de entrada de `npm run build:data` (por padrão `br_states.geojson`).
+Esta pasta guarda o arquivo bruto com o contorno dos estados. Você só precisa dele se quiser **refazer o desenho do
+mapa**, por exemplo com mais detalhes.
 
-Fonte usada na versão publicada:
+Ele não vem junto porque é grande (cerca de 5,6 MB). Para baixar o mesmo que usamos:
 
     curl -L -o data-src/br_states.geojson \
       https://raw.githubusercontent.com/giuliano-macedo/geodata-br-states/master/geojson/br_states.json
 
-Requisitos do arquivo: FeatureCollection com 27 features cujo `id` seja a sigla da UF (AC, AL, …, TO),
-geometrias Polygon/MultiPolygon em WGS84 (lon/lat). O arquivo não é incluído no pacote (≈ 5,6 MB).
+Se for usar outro arquivo, ele precisa ser um GeoJSON com os 27 estados (uma `FeatureCollection`), cada um
+identificado pela sigla no campo `id`, com coordenadas em latitude e longitude (WGS84).
+
+Depois de colocar o arquivo aqui, rode `npm run build:data` e `npm run build`.

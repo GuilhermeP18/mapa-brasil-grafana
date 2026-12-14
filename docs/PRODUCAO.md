@@ -1,29 +1,41 @@
-# Antes de usar em produção
+# Antes de usar para valer
 
-## Conferir com os seus hosts
-- [ ] Todos têm o item `icmpping`; sem ele aparecem como "sem dados".
-- [ ] Desligar um host real e conferir que fica vermelho.
-- [ ] Criar uma manutenção no Zabbix e conferir que fica roxo.
-- [ ] Uma única falha de ping marca o host como fora do ar (a trigger padrão do Zabbix espera três). Decidir se serve.
-- [ ] Latitude e longitude preenchidas; conferir a lista "Não aparecem no mapa".
+O mapa foi testado com **equipamentos de mentira**. Antes de confiar nele no dia a dia, vale gastar uma hora
+conferindo com os de verdade.
 
-## Operação
-- [ ] Fixar a versão do Grafana (nada de `latest`).
-- [ ] Decidir sobre a assinatura do plugin: ele é carregado como não assinado.
-- [ ] Dar atualização automática ao dashboard.
+## Faça estes testes
 
-## Segurança
-Quem pode consultar o datasource do Zabbix no Grafana alcança, por esse proxy, o que o **token** alcança. Isso vem do
-datasource, com ou sem este plugin. Use um usuário somente leitura, restrito aos grupos necessários.
+- [ ] Desligue um equipamento e veja se ele fica vermelho.
+- [ ] Coloque outro em manutenção no Zabbix e veja se ele fica roxo.
+- [ ] Olhe a lista **Não aparecem no mapa** e complete as coordenadas que faltarem.
+- [ ] Confira se todos têm o teste de conexão. Os que não têm ficam cinza.
+- [ ] Deixe a tela aberta por uns 10 minutos, atualizando sozinha, e veja se nada fica cinza sem motivo.
 
-## Limites
-- Um grupo de hosts por painel, pelo nome exato.
-- Até 6 chamadas por atualização e por pessoa com o dashboard aberto, sem cache.
-- No máximo 2000 marcadores; a lista não é paginada.
-- O contorno dos estados é simplificado: um ponto perto da divisa pode cair no vizinho. A geometria vem de um
-  repositório que não declara a fonte primária; para uso institucional, regenere com a malha do IBGE
-  (veja o README da biblioteca).
+## Pense nisto
 
-## O que foi testado
-Grafana 13.4.0 e Zabbix 7.0 com 120 hosts fictícios, em Chromium. **Não testado:** hosts reais, manutenção criada no
-Zabbix, volumes maiores, muitos usuários ao mesmo tempo, celular e outras versões.
+**Alarme falso.** Uma única falha no teste de conexão já deixa o equipamento vermelho. O Zabbix, por padrão, espera
+três falhas antes de avisar. Se a sua rede costuma oscilar, o mapa vai piscar mais que o Zabbix.
+
+**Atualizações do Grafana.** Fixe a versão que você instalou. Uma atualização automática pode fazer o plugin parar de
+funcionar.
+
+**Atualização da tela.** Ative a atualização automática do dashboard. Sem ela, o mapa mostra uma foto antiga, com um
+aviso.
+
+**Quem pode ver o quê.** Quem tem acesso à conexão com o Zabbix dentro do Grafana consegue ver tudo o que o usuário
+dessa conexão vê. Isso é do próprio Grafana com o Zabbix, não do mapa. Crie um usuário que só possa ler, e só os
+grupos necessários.
+
+## Até onde ele vai
+
+- Cada mapa mostra **um grupo** do Zabbix.
+- Desenha no máximo 2.000 pontos. Testamos com 120.
+- Cada pessoa com a tela aberta gera algumas consultas ao Zabbix a cada atualização. Com muita gente olhando, fique de
+  olho no desempenho.
+- O contorno dos estados é simplificado. Serve para visualizar, não para documentos oficiais. Se precisar de precisão
+  oficial, a biblioteca explica como refazer o desenho com o mapa do IBGE.
+
+## O que ainda não testamos
+
+Equipamentos reais, manutenção criada no próprio Zabbix, grande quantidade de pontos, várias pessoas ao mesmo tempo,
+celular e outras versões do Grafana e do Zabbix.
