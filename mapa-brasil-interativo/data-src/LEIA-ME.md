@@ -1,14 +1,16 @@
-# De onde vem o desenho dos estados
+# Geometria de origem
 
-Esta pasta guarda o arquivo bruto com o contorno dos estados. Você só precisa dele se quiser **refazer o desenho do
-mapa**, por exemplo com mais detalhes.
+Diretório do GeoJSON bruto usado para gerar `src/data/states.ts`. Só é necessário para regenerar a geometria dos
+estados. O arquivo não é versionado por causa do tamanho (cerca de 5,6 MB).
 
-Ele não vem junto porque é grande (cerca de 5,6 MB). Para baixar o mesmo que usamos:
+Para obter o mesmo arquivo usado no build atual:
 
-    curl -L -o data-src/br_states.geojson \
-      https://raw.githubusercontent.com/giuliano-macedo/geodata-br-states/master/geojson/br_states.json
+```bash
+curl -L -o data-src/br_states.geojson \
+  https://raw.githubusercontent.com/giuliano-macedo/geodata-br-states/master/geojson/br_states.json
+```
 
-Se for usar outro arquivo, ele precisa ser um GeoJSON com os 27 estados (uma `FeatureCollection`), cada um
-identificado pela sigla no campo `id`, com coordenadas em latitude e longitude (WGS84).
+Outra fonte, como a malha do IBGE, deve ser uma `FeatureCollection` GeoJSON com os 27 estados, coordenadas em WGS84 e
+a sigla da UF no campo `id` de cada feature.
 
-Depois de colocar o arquivo aqui, rode `npm run build:data` e `npm run build`.
+Em seguida, execute `npm run build:data` e `npm run build`.

@@ -1,86 +1,77 @@
 # Instalação
 
-Instalar um plugin é, basicamente, três coisas: copiar uma pasta para o lugar certo, avisar o Grafana que você confia
-nela e reiniciar.
+## Requisitos
 
-## Antes de começar
+- Grafana 13.4.0 (única versão testada), com acesso administrativo ao servidor.
+- Para a fonte **Grupo do Zabbix**: Zabbix 7.0, o plugin Zabbix para Grafana (`alexanderzobnin-zabbix-app`) e um
+  datasource do Zabbix configurado. A fonte **Consulta do painel** não depende do Zabbix.
+- O plugin não é assinado. É preciso liberá-lo explicitamente, e o Grafana Cloud não o aceita.
 
-- Um Grafana que você possa administrar. Testamos na versão **13.4.0**.
-- Acesso ao computador ou servidor onde ele está instalado.
-- Só se for usar com o Zabbix: Zabbix **7.0**, o plugin do Zabbix já instalado no Grafana e a conexão entre os dois
-  configurada (no Grafana, isso se chama *datasource*).
+## Pacote
 
-## O pacote
+O pacote `local-mapabrasil-panel-<versão>.zip` contém a pasta `local-mapabrasil-panel/`. Para obtê-lo:
 
-É um arquivo com nome parecido com `local-mapabrasil-panel-1.1.1.zip`. Dentro dele há uma pasta chamada
-`local-mapabrasil-panel`.
+- **Build local:** na raiz do repositório, execute `npm run setup` e `npm run build`. O arquivo é gerado em `plugin/`.
+- **GitHub Actions:** abra a execução mais recente na aba **Actions** e baixe o artefato `local-mapabrasil-panel`. O
+  GitHub entrega o artefato compactado; extraia-o uma vez para obter o zip do plugin.
 
-Se você ainda não tem o arquivo, há dois jeitos de conseguir:
+## Grafana instalado no Linux
 
-- **Montar você mesmo:** na pasta do projeto, rode `npm run setup` e depois `npm run build`. O arquivo aparece em
-  `plugin/`.
-- **Baixar pronto do GitHub:** entre na aba **Actions**, abra a execução mais recente e baixe o item em **Artifacts**.
-  Ele vem como um zip com o zip de verdade dentro, então descompacte uma vez antes de continuar.
+1. Extraia o pacote no diretório de plugins:
 
-## Se o Grafana está instalado direto no Linux
+   ```bash
+   sudo unzip local-mapabrasil-panel-*.zip -d /var/lib/grafana/plugins
+   ```
 
-**1. Descompacte na pasta de plugins:**
+2. Libere o plugin em `/etc/grafana/grafana.ini`, na seção `[plugins]`. Se a chave já existir, acrescente o ID
+   separado por vírgula.
 
-    sudo unzip local-mapabrasil-panel-*.zip -d /var/lib/grafana/plugins
+   ```ini
+   [plugins]
+   allow_loading_unsigned_plugins = local-mapabrasil-panel
+   ```
 
-**2. Autorize o plugin.** Abra o arquivo `/etc/grafana/grafana.ini`, procure a parte que começa com `[plugins]` e
-deixe assim:
+3. Reinicie o serviço:
 
-    [plugins]
-    allow_loading_unsigned_plugins = local-mapabrasil-panel
+   ```bash
+   sudo systemctl restart grafana-server
+   ```
 
-Se essa linha já existir com outro nome, não apague: coloque uma vírgula e acrescente o nosso no final.
+## Grafana em Docker Compose
 
-**3. Reinicie o Grafana:**
+Extraia o pacote no diretório do `docker-compose.yml` e adicione ao serviço do Grafana:
 
-    sudo systemctl restart grafana-server
+```yaml
+environment:
+  GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: local-mapabrasil-panel
+volumes:
+  - ./local-mapabrasil-panel:/var/lib/grafana/plugins/local-mapabrasil-panel:ro
+```
 
-## Se o Grafana roda em Docker
+Se a variável já existir, acrescente o ID separado por vírgula. Aplique com `docker compose up -d`.
 
-Descompacte o pacote na mesma pasta do seu `docker-compose.yml`. Depois, dentro do serviço do Grafana, acrescente:
+## Primeiro painel
 
-    environment:
-      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: local-mapabrasil-panel
-    volumes:
-      - ./local-mapabrasil-panel:/var/lib/grafana/plugins/local-mapabrasil-panel:ro
+1. Crie ou edite um painel e selecione a visualização **Mapa do Brasil**.
+2. Em **Fonte dos dados**, escolha:
+   - **Grupo do Zabbix:** informe o nome exato do grupo de hosts.
+   - **Consulta do painel:** escreva uma consulta que retorne a UF e um valor, por exemplo
+     `SELECT uf, count(*) AS total FROM clientes GROUP BY uf`.
+3. Salve o dashboard.
 
-E suba de novo com `docker compose up -d`.
+As opções do painel e as regras de cor estão descritas em [Configuração](CONFIGURACAO.md).
 
-## Seu primeiro mapa
+## Atualização
 
-1. Abra um dashboard e crie um painel (ou edite um que já exista).
-2. No canto superior direito, clique para trocar o tipo de visualização e escolha **Mapa do Brasil**.
-3. Diga de onde vêm os dados, em **Fonte dos dados**:
-   - **Grupo do Zabbix:** escreva o nome do grupo exatamente como está no Zabbix.
-   - **Consulta do painel:** para outros bancos de dados. Por exemplo:
-     `SELECT uf, count(*) AS total FROM clientes GROUP BY uf`
-4. Salve.
+Substitua a pasta `local-mapabrasil-panel/` pela da nova versão, reinicie o Grafana e recarregue a página sem cache
+(**Ctrl+Shift+R**).
 
-Se o mapa apareceu colorido, está pronto. Para os detalhes, veja [como configurar](CONFIGURACAO.md).
+## Solução de problemas
 
-## Atualizando para uma versão nova
-
-Troque a pasta antiga pela nova, reinicie o Grafana e, no navegador, aperte **Ctrl + Shift + R**. Isso obriga a
-página a buscar os arquivos novos.
-
-## Deu errado?
-
-**"Mapa do Brasil" não aparece na lista.** Provavelmente o plugin não foi autorizado, ou o Grafana não foi
-reiniciado. O registro de mensagens (*log*) do Grafana costuma dizer o motivo: procure por `mapabrasil`.
-
-**Aparece "grupo não encontrado".** Confira se o nome está idêntico, com as mesmas maiúsculas e espaços. Confira
-também se o usuário que o Grafana usa para entrar no Zabbix tem permissão de ver esse grupo.
-
-**Está tudo cinza.** Cinza significa "não sei como está". Em geral falta o teste de conexão (*ping*) nos
-equipamentos, ou ele roda com intervalo maior que 5 minutos.
-
-**Um equipamento não aparece no mapa.** Olhe o item **Não aparecem no mapa**, no topo da lista ao lado. Ele diz o
-motivo de cada um.
-
-**O botão de localização não faz nada.** Os navegadores só liberam a localização em endereços que começam com
-`https://` ou em `localhost`.
+| Sintoma | Causa provável |
+|---|---|
+| **Mapa do Brasil** não aparece entre as visualizações | Plugin não liberado ou Grafana não reiniciado. Procure `mapabrasil` no log do Grafana. |
+| Erro "grupo não encontrado" | Nome do grupo diferente do cadastrado, ou o usuário do datasource não tem leitura no grupo. |
+| Todos os hosts em cinza | Hosts sem o item de ping, chave do item diferente da configurada, ou intervalo de coleta maior que **Ping sem dados após**. |
+| Host na lista **Não aparecem no mapa** | Latitude e longitude ausentes, inválidas ou fora do Brasil. O motivo aparece na lista. |
+| Botão de localização sem efeito | O navegador só libera a geolocalização em `https://` ou `localhost`. |

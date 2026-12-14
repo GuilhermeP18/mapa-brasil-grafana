@@ -1,73 +1,61 @@
 # Mapa do Brasil para o Grafana
 
-Quer bater o olho e saber **onde** está o problema? Este projeto coloca um mapa do Brasil dentro do Grafana e pinta os
-estados de acordo com o que está acontecendo em cada um.
+Plugin de painel para o Grafana que exibe o mapa do Brasil com os estados coloridos conforme os dados, marcadores por
+coordenada e zoom por estado. Os dados vêm de um **grupo de hosts do Zabbix** ou da **consulta do painel**, com
+qualquer datasource.
 
-![Mapa do Brasil com os estados coloridos e, ao lado, a lista com a quantidade de problemas em cada um](docs/img/mapa.png)
+![Painel com o mapa do Brasil e a lista lateral de estados](docs/img/mapa.png)
 
-*Os 120 equipamentos da imagem são de mentira, criados só para testar.*
+*Captura com 120 hosts fictícios.*
 
-## Primeiro, alguns nomes
+## Recursos
 
-Se você já conhece essas ferramentas, pode pular.
+- Situação de cada host do Zabbix: ping (`icmpping`), problemas ativos e manutenção.
+- UF calculada a partir da latitude e da longitude do inventário, sem cadastro adicional.
+- Aviso na tela quando a consulta falha ou os dados ficam desatualizados.
+- Lista dos hosts que não puderam ser posicionados no mapa, com o motivo.
+- Com outros datasources, basta a consulta retornar `uf` e um valor numérico, ou `lat` e `lon`.
+- Clique em um estado para filtrar o restante do dashboard por meio de uma variável.
 
-- **Grafana:** um site onde se montam telas com gráficos e indicadores. Cada tela é um *dashboard*, e cada quadrinho
-  dentro dela é um *painel*.
-- **Zabbix:** um programa que vigia equipamentos (roteadores, servidores, câmeras) e avisa quando algo dá errado.
-  Cada equipamento vigiado é chamado de *host*.
-- **Plugin:** um complemento que ensina o Grafana a fazer algo novo. Este ensina a desenhar o mapa do Brasil.
+## Início rápido
 
-## O que dá para fazer
-
-- Ver quais estados têm equipamentos com problema ou fora do ar.
-- Clicar num estado para aproximar e ver a lista do que há nele.
-- Acompanhar a localização de cada equipamento no mapa.
-- Receber um aviso na própria tela quando as informações estão desatualizadas.
-- Usar o mapa com outros dados além do Zabbix, como vendas ou clientes por estado.
-
-## Como colocar para funcionar
-
-São dois momentos: **montar o pacote** e **instalar no Grafana**.
-
-Para montar o pacote, você precisa do [Node.js](https://nodejs.org) versão 24. Abra um terminal na pasta do projeto e
-rode, um de cada vez:
+Requer Node.js 24.
 
 ```bash
-npm run setup     # baixa o que o projeto precisa
-npm test          # confere se está tudo certo
-npm run build     # monta o pacote
+npm run setup     # instala as dependências
+npm test          # testa a biblioteca e as regras do plugin
+npm run build     # gera plugin/dist/ e plugin/local-mapabrasil-panel-<versão>.zip
 ```
 
-O pacote aparece em `plugin/`, com um nome parecido com `local-mapabrasil-panel-1.1.1.zip`.
+Em seguida, siga o guia de [instalação](docs/INSTALACAO.md). Para avaliar o plugin em um Grafana descartável, use o
+ambiente de [exemplos](exemplos/README.md).
 
-Depois é só seguir o [passo a passo de instalação](docs/INSTALACAO.md). Se quiser apenas experimentar, sem mexer no
-Grafana que você já usa, veja a pasta [exemplos](exemplos/README.md).
+## Documentação
 
-## Onde ler o quê
-
-| Se você quer... | Leia |
+| Documento | Conteúdo |
 |---|---|
-| Instalar | [Instalação](docs/INSTALACAO.md) |
-| Ajustar o mapa e entender as cores | [Como configurar](docs/CONFIGURACAO.md) |
-| Saber como funciona por dentro | [Como funciona](docs/ARQUITETURA.md) |
-| Mudar o código | [Para quem vai programar](docs/DESENVOLVIMENTO.md) |
-| Usar para valer, no trabalho | [Antes de usar para valer](docs/PRODUCAO.md) |
-| Saber o que mudou | [Novidades de cada versão](CHANGELOG.md) |
+| [Instalação](docs/INSTALACAO.md) | Requisitos, instalação, atualização e solução de problemas |
+| [Configuração](docs/CONFIGURACAO.md) | Fontes de dados, regras de cor e opções do painel |
+| [Arquitetura](docs/ARQUITETURA.md) | Componentes, chamadas ao Zabbix e decisões de projeto |
+| [Desenvolvimento](docs/DESENVOLVIMENTO.md) | Build, testes e publicação de versões |
+| [Produção](docs/PRODUCAO.md) | Validação, riscos operacionais e limites |
+| [Histórico de versões](CHANGELOG.md) | Mudanças de cada versão |
 
-## O que há em cada pasta
+## Estrutura
 
-- `plugin/`: o complemento do Grafana.
-- `mapa-brasil-interativo/`: a parte que desenha o mapa. Também funciona sozinha, em qualquer site.
-- `docs/`: as explicações.
-- `exemplos/`: um Grafana de teste e um dashboard pronto.
+| Pasta | Conteúdo |
+|---|---|
+| `plugin/` | Plugin do Grafana (`local-mapabrasil-panel`) |
+| `mapa-brasil-interativo/` | Biblioteca que desenha o mapa; pode ser usada fora do Grafana |
+| `docs/` | Documentação |
+| `exemplos/` | Docker Compose e dashboard de exemplo |
 
-## Onde já funcionou
+## Compatibilidade
 
-Foi testado com o Grafana 13.4.0 e o Zabbix 7.0. Como o plugin não tem a assinatura oficial da Grafana, você precisa
-autorizá-lo na instalação, e ele **não funciona no Grafana Cloud** (a versão do Grafana hospedada pela própria empresa).
+Testado com Grafana 13.4.0 e Zabbix 7.0. O plugin **não é assinado**: precisa ser liberado na configuração do Grafana
+e não pode ser usado no Grafana Cloud.
 
 ## Licença
 
-Este projeto usa a [licença MIT](LICENSE): pode usar, copiar e modificar, desde que mantenha o aviso de autoria. O
-desenho dos estados veio de outro projeto, citado em
+[MIT](LICENSE). A geometria dos estados tem origem e licença próprias, descritas em
 [THIRD_PARTY_NOTICES.md](mapa-brasil-interativo/THIRD_PARTY_NOTICES.md).
