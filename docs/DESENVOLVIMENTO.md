@@ -1,37 +1,35 @@
-# Para quem vai programar
+# Desenvolvimento
 
-Esta página é para quem quer mudar alguma coisa no projeto.
+## Ambiente
 
-## Preparando o computador
-
-Você precisa do Node.js 24. Na pasta do projeto:
+Requer Node.js 24 (definido em `.nvmrc`). Não há outras dependências de sistema.
 
 ```bash
-npm run setup     # só na primeira vez, ou quando as dependências mudarem
-npm run build
-npm test
+npm run setup     # instala as dependências da biblioteca e do plugin
+npm test          # compila a biblioteca e roda os testes
+npm run build     # gera plugin/dist/ e o zip de instalação
 ```
 
-Na primeira vez, rode o `build` antes do `test`: o plugin usa a biblioteca do mapa já montada.
+O plugin importa a biblioteca a partir de `mapa-brasil-interativo/dist/`. Tanto `npm test` quanto `npm run build`
+compilam a biblioteca antes de usá-la.
 
-## Testando as mudanças
+## Testes
 
-`npm test` confere o desenho do mapa e as regras de cor. O que ele **não** confere é a tela dentro do Grafana. Para
-isso, suba o Grafana de teste da pasta [exemplos](../exemplos/README.md) e olhe com os próprios olhos.
+| Comando | Cobertura |
+|---|---|
+| `npm test` | Testes unitários da biblioteca e das regras do modo Zabbix (`plugin/test/`) |
+| `npm run test:e2e --prefix mapa-brasil-interativo` | Teste da biblioteca em navegador. Requer Chrome; informe o caminho com `CHROME=...` se necessário. |
 
-Depois de um novo `npm run build`, reinicie o Grafana de teste e aperte **Ctrl + Shift + R** no navegador.
+A interface do painel no Grafana não tem testes automatizados. Valide as mudanças visuais no ambiente de
+[exemplos](../exemplos/README.md): após cada `npm run build`, reinicie o contêiner e recarregue a página com
+**Ctrl+Shift+R**.
 
-A biblioteca também tem um teste que abre o navegador sozinho. Ele precisa do Chrome instalado:
+## Publicação de versões
 
-```bash
-npm run test:e2e --prefix mapa-brasil-interativo
-```
-
-## Lançando uma versão nova
-
-1. Mude o número da versão em três arquivos: `package.json`, `plugin/package.json` e `plugin/src/plugin.json`.
-2. Escreva no `CHANGELOG.md`, em palavras simples, o que mudou.
-3. Rode `npm run build` e `npm test`.
+1. Atualize a versão em `package.json`, `plugin/package.json` e `plugin/src/plugin.json`.
+2. Registre as mudanças no `CHANGELOG.md`.
+3. Execute `npm run build` e `npm test`.
 4. Envie para o GitHub.
 
-A cada envio, o GitHub monta e testa o projeto sozinho, e guarda o pacote na aba **Actions**.
+A cada push na `main` e em cada pull request, o GitHub Actions executa setup, build e testes, e publica o zip como
+artefato da execução.

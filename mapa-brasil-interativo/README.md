@@ -1,22 +1,36 @@
-# Mapa do Brasil interativo
+# mapa-brasil-interativo
 
-Um mapa do Brasil que você coloca no seu site. Dá para aproximar, clicar nos estados, colorir cada um conforme os seus
-números, marcar lugares e até acompanhar, ao vivo, onde a pessoa está.
+Mapa SVG interativo do Brasil, com geolocalização em tempo real. Escrito em TypeScript, sem dependências de execução,
+com cerca de 49 KB comprimido (gzip), já incluindo a geometria dos 27 estados.
 
-É a parte que desenha o mapa do plugin deste repositório, mas funciona sozinha em qualquer página. Não depende de
-nenhuma outra biblioteca e é leve (cerca de 49 KB compactada, já com os 27 estados).
+É a biblioteca de desenho do plugin deste repositório, mas funciona de forma independente em qualquer página.
 
-- Aproximar e arrastar com o mouse, com o dedo no celular ou pelo teclado
-- Colorir os estados conforme um valor, com legenda
-- Colocar marcadores em qualquer latitude e longitude
-- Mostrar a localização da pessoa em tempo real, se ela permitir
-- Tema claro, escuro ou automático
-- Pode ser usado só com o teclado e com leitores de tela
+- 27 UFs em SVG, na projeção cônica de Albers usada na cartografia oficial do Brasil.
+- Zoom e arrasto por mouse, roda, gesto de pinça e teclado; tooltip e rótulos adaptados ao zoom.
+- Seleção simples ou múltipla, mapa coroplético com legenda, marcadores e estilos por estado.
+- Localização em tempo real: marcador, círculo de precisão, direção, rastro e modo de acompanhamento.
+- Navegação por teclado, ARIA, `prefers-reduced-motion` e tema claro, escuro ou automático.
+- Distribuída em ESM, CommonJS e `<script>` (global `BrazilMapLib`), com tipos `.d.ts`. Compatível com SSR.
 
-## Como começar
+## Instalação
 
-Ela ainda não está publicada no npm. Monte os arquivos com `npm install` e `npm run build`, e copie a pasta `dist/`
-para o seu projeto. O jeito mais simples de usar é assim:
+A biblioteca não está publicada no npm. Gere os arquivos com `npm install` e `npm run build` e copie a pasta `dist/`
+para o seu projeto, ou instale pelo caminho local (`npm install ../mapa-brasil-interativo`).
+
+## Uso
+
+Com bundler (Vite, webpack, Next.js):
+
+```js
+import { BrazilMap } from 'mapa-brasil-interativo';
+
+const map = new BrazilMap('#mapa', { geolocation: true });
+
+map.on('select', ({ state }) => console.log(state.name, state.capital.name));
+map.on('location', (loc) => console.log(loc.state?.uf ?? 'fora do Brasil', loc.accuracy));
+```
+
+Com `<script>` clássico (funciona também abrindo o HTML direto do disco):
 
 ```html
 <div id="mapa" style="max-width:700px"></div>
@@ -26,35 +40,21 @@ para o seu projeto. O jeito mais simples de usar é assim:
 </script>
 ```
 
-Para ver funcionando, abra `examples/minimo.html` (o básico) ou `examples/index.html` (com tudo) com dois cliques.
-
-Se o seu projeto usa uma ferramenta como Vite, webpack ou Next.js, importe assim:
-
-```js
-// com bundler (Vite, webpack, Next.js…)
-import { BrazilMap } from 'mapa-brasil-interativo';
-
-const map = new BrazilMap('#mapa', { geolocation: true });   // inclui o botão ◎ de localização
-
-map.on('select', ({ state, selected }) => console.log(state.name, state.capital.name));
-map.on('location', (loc) => console.log(loc.state?.uf ?? 'fora do Brasil', loc.accuracy));
-```
-
-Ou, numa página comum, como módulo. Nesse caso ela precisa ser aberta por um endereço `http://localhost` ou
-`https://`, e não com dois cliques:
+Como módulo ES no navegador (exige servir a página por `http://localhost` ou `https://`):
 
 ```html
-<div id="mapa" style="max-width:700px"></div>
 <script type="module">
   import { BrazilMap } from './dist/brazil-map.esm.min.js';
   new BrazilMap('#mapa', { geolocation: true });
 </script>
 ```
 
-### Com React, Next.js ou Vue
+Exemplos completos: `examples/minimo.html` e `examples/index.html`.
 
-Crie o mapa só depois que a tela aparecer (dentro de um "efeito") e destrua quando ela sair. Funciona também em
-sites que montam a página no servidor.
+### React, Next.js e Vue
+
+O módulo pode ser importado no servidor; apenas o construtor acessa o DOM. Crie o mapa em um efeito e destrua-o na
+desmontagem.
 
 ```jsx
 'use client';
@@ -66,7 +66,7 @@ export function Mapa({ onSelect }) {
   useEffect(() => {
     const map = new BrazilMap(ref.current, { geolocation: true });
     const off = map.on('select', ({ state }) => onSelect?.(state));
-    return () => { off(); map.destroy(); };       // destroy() para o GPS e remove os listeners
+    return () => { off(); map.destroy(); };       // destroy() encerra o GPS e remove os listeners
   }, []);
   return <div ref={ref} style={{ maxWidth: 700 }} />;
 }
@@ -78,35 +78,35 @@ onMounted(() => { map = new BrazilMap(el.value, { geolocation: true }); });
 onBeforeUnmount(() => map?.destroy());
 ```
 
-## Mostrando onde a pessoa está
+## Geolocalização
 
 ```js
 const map = new BrazilMap('#mapa', {
   geolocation: { follow: false, trail: true, followZoom: 5 },   // true = opções padrão
 });
 
-map.startTracking({ zoomToFirstFix: true }); // chame a partir de um clique; o navegador pede permissão
+map.startTracking({ zoomToFirstFix: true });   // chame a partir de uma ação do usuário
 map.on('location', (l) => { /* l.lat, l.lon, l.accuracy, l.heading, l.speed, l.state, l.insideBrazil */ });
 map.on('statechange', ({ previous, current }) => console.log(previous?.uf, '→', current?.uf));
 map.on('locationerror', ({ code, message }) => alert(message));
-map.setFollow(true);   // mantém o usuário no centro; arrastar o mapa desliga
+map.setFollow(true);   // mantém a posição centralizada; arrastar o mapa desativa
 map.stopTracking();
 ```
 
-O botão ◎ do mapa muda a cada toque: o primeiro **começa** a localizar, o segundo faz o mapa **acompanhar** você e o
-terceiro **para**.
+O botão ◎ alterna entre três estados: **iniciar**, **acompanhar** e **parar**.
 
-**O que o navegador exige.** A localização só funciona em endereços `https://` ou em `localhost`. Em um endereço
-comum você recebe o erro `INSECURE_CONTEXT`. Se a pessoa não der permissão, vem `PERMISSION_DENIED` e o mapa para de
-tentar. Já `TIMEOUT` e `POSITION_UNAVAILABLE` são falhas passageiras, e ele continua tentando.
+**Contexto seguro.** A API de geolocalização exige `https://` ou `http://localhost`; fora disso, `locationerror`
+retorna `INSECURE_CONTEXT`. Com permissão negada, retorna `PERMISSION_DENIED` e o rastreamento é encerrado. `TIMEOUT`
+e `POSITION_UNAVAILABLE` são transitórios, e o rastreamento continua.
 
-**Bateria.** Quando a aba fica escondida, o GPS é pausado e volta sozinho depois.
+**Bateria.** Com `pauseWhenHidden` (padrão), o GPS é suspenso quando a aba fica em segundo plano e retomado ao voltar.
 
-**Como ele sabe o estado.** Compara o ponto com o desenho de cada estado. Como o desenho é simplificado (margem de
-cerca de 1,4 km), pontos um pouco para fora, como numa praia, são aceitos até 3 km. Ilhas distantes, como Fernando de
-Noronha, não aparecem desenhadas, mas são reconhecidas.
+**Identificação do estado.** A posição é testada contra o contorno de cada estado. Como o contorno é simplificado
+(cerca de 1,4 km), pontos logo fora dele, como em praias, são aceitos dentro de `tolerance` (padrão 3 km). Ilhas
+oceânicas, como Fernando de Noronha, não são desenhadas, mas são reconhecidas: `state` vem preenchido e `onMap` é
+`false`.
 
-**Quer testar sem sair do lugar?** Simule um trajeto:
+**Simulação.** Para testar sem GPS:
 
 ```js
 import { BrazilMap, simulateRoute } from 'mapa-brasil-interativo';
@@ -116,62 +116,60 @@ const map = new BrazilMap('#mapa', {
 });
 map.startTracking();
 
-map.setPosition({ lat: -15.79, lon: -47.88, accuracy: 30 });   // posição manual (dispara os mesmos eventos)
+map.setPosition({ lat: -15.79, lon: -47.88, accuracy: 30 });   // posição manual; dispara os mesmos eventos
 ```
 
-**A posição vem de outro lugar** (um aplicativo, o seu servidor)? Ensine o mapa a buscar, assim:
+**Outras fontes de posição** (Capacitor, Cordova, backend): implemente um `PositionProvider`.
 
 ```js
 const provider = {
   start(onPosition, onError) {
     const stop = meuSdk.observar((p) => onPosition({ lat: p.latitude, lon: p.longitude, accuracy: p.accuracy }));
-    return () => stop();                      // devolva a função que interrompe
+    return () => stop();   // função que encerra o rastreamento
   },
 };
 new BrazilMap(el, { geolocation: { provider } });
 ```
 
-**Privacidade.** A localização não é enviada para lugar nenhum. Ela fica no navegador, e só o seu próprio código
-tem acesso.
+**Privacidade.** A biblioteca não envia dados pela rede. A posição permanece no navegador e só é entregue ao seu
+código pelos eventos.
 
-## Opções ao criar o mapa
+## Opções
 
-Você cria o mapa com `new BrazilMap(onde, opções)`. Todas as opções são opcionais.
-
-`onde` é o lugar da página (um seletor como `'#mapa'`, ou o próprio elemento). O mapa ocupa toda a largura e mantém
-o formato; se o espaço for baixo, ele fica centralizado.
+`new BrazilMap(alvo, opções)`, em que `alvo` é um seletor CSS ou um `HTMLElement`. O mapa ocupa toda a largura do alvo
+com proporção fixa; se o alvo for mais baixo, o mapa é centralizado.
 
 | Opção | Padrão | Descrição |
 |---|---|---|
 | `theme` | `'auto'` | `'light'`, `'dark'` ou `'auto'` (segue `prefers-color-scheme`) |
-| `locale` | `'pt-BR'` | `'pt-BR'` ou `'en'` (textos da interface) |
-| `labels` | `true` | `true`/`'auto'` (nome se couber, senão sigla), `'uf'`, `'name'`, `false` |
-| `labelSize` | `11` | Tamanho do rótulo em px |
-| `zoom` | `true` | Zoom e arrastar. Com `false` o mapa não captura gestos de toque (a página rola normalmente) |
+| `locale` | `'pt-BR'` | `'pt-BR'` ou `'en'` |
+| `labels` | `true` | `true`/`'auto'` (nome se couber, senão sigla), `'uf'`, `'name'` ou `false` |
+| `labelSize` | `11` | Tamanho do rótulo, em px |
+| `zoom` | `true` | Zoom e arrasto. Com `false`, gestos de toque não são capturados |
 | `minZoom` / `maxZoom` | `1` / `16` | |
-| `wheelZoom` | `true` | `true`, `'ctrl'` (só com Ctrl/⌘ — bom para mapas no meio de páginas que rolam) ou `false` |
+| `wheelZoom` | `true` | `true`, `'ctrl'` (só com Ctrl/⌘) ou `false` |
 | `controls` | `true` | Botões de zoom, restaurar e localizar |
 | `selectable` | `true` | `true` (um por vez), `'multiple'` ou `false` |
-| `selected` | `[]` | Estados selecionados no início, ex.: `['SP','RJ']` |
-| `tooltip` | `true` | `false` desliga; função `(state, ctx) => string \| Node \| null` personaliza (string vira texto, não HTML) |
-| `geolocation` | `false` | `true` ou objeto — ver abaixo |
+| `selected` | `[]` | Estados selecionados inicialmente, ex.: `['SP', 'RJ']` |
+| `tooltip` | `true` | `false` desativa; uma função `(state, ctx) => string \| Node \| null` personaliza (strings são tratadas como texto, não HTML) |
+| `geolocation` | `false` | `true` ou objeto de opções (abaixo) |
 | `locationBadge` | `true` | Selo "Você está em …" |
 | `stateStyles` | — | `{ SP: { fill: '#f59e0b', stroke: '#fff', className: 'x' } }` |
 | `ariaLabel` | texto padrão | Descrição do mapa para leitores de tela |
-| `injectStyles` / `styleNonce` | `true` / — | Veja "Estilo e CSP" |
+| `injectStyles` / `styleNonce` | `true` / — | Veja [Estilo e CSP](#estilo-e-csp) |
 
-**`geolocation`** (objeto): `autoStart` (false), `follow` (false), `followZoom` (4), `highAccuracy` (true), `maximumAge` (0),
-`timeout` (20000), `trail` (false; `true` = 200 pontos, ou um número), `minDistance` (0 m), `maxAccuracy` (∞),
-`pauseWhenHidden` (true), `showAccuracy` (true), `showHeading` (true), `highlightCurrentState` (true), `tolerance` (3 km), `provider`.
+Opções de `geolocation`: `autoStart` (false), `follow` (false), `followZoom` (4), `highAccuracy` (true),
+`maximumAge` (0), `timeout` (20000), `trail` (false; `true` = 200 pontos, ou um número), `minDistance` (0 m),
+`maxAccuracy` (∞), `pauseWhenHidden` (true), `showAccuracy` (true), `showHeading` (true),
+`highlightCurrentState` (true), `tolerance` (3 km) e `provider`.
 
-## Tudo o que você pode pedir ao mapa
+## API
 
-Esta parte é uma consulta rápida para quem programa.
+**Estados e seleção:**
+`getStates()` · `getState('SP')` · `getStateAt(lat, lon, toleranciaKm?)` · `select(uf | ufs)` · `deselect(uf?)` ·
+`toggle(uf)` · `getSelected()`
 
-**Estados e seleção**
-`getStates()` · `getState('SP')` · `getStateAt(lat, lon, toleranciaKm?)` · `select(uf | ufs)` · `deselect(uf?)` · `toggle(uf)` · `getSelected()`
-
-**Visual**
+**Aparência:**
 `setStateStyle(uf, { fill, stroke, className })` · `clearStateStyles(uf?)` · `setTheme(theme)` ·
 `setChoropleth(valores, { colors, domain, format, legend, legendTitle, noDataColor })` · `clearChoropleth()`
 
@@ -179,26 +177,25 @@ Esta parte é uma consulta rápida para quem programa.
 map.setChoropleth({ SP: 44.4, MG: 21, RJ: 17 }, { colors: ['#e0f2fe', '#1e3a8a'], legendTitle: 'Milhões', format: (v) => v + ' mi' });
 ```
 
-**Visão**
-`zoomIn()` · `zoomOut()` · `resetView()` · `zoomTo('SP' | ['SP','RJ'], { padding, maxZoom, animate })` ·
+**Visão:**
+`zoomIn()` · `zoomOut()` · `resetView()` · `zoomTo('SP' | ['SP', 'RJ'], { padding, maxZoom, animate })` ·
 `centerOn(lat, lon, { k, animate })` · `setView({ k, x, y })` · `getView()`
 
-**Localização**
-`startTracking({ zoomToFirstFix })` · `stopTracking()` · `isTracking()` · `getTrackingStatus()` · `setFollow(bool)` · `isFollowing()` ·
-`setPosition({ lat, lon, accuracy?, heading?, speed? })` · `getLocation()` · `clearLocation()`
+**Localização:**
+`startTracking({ zoomToFirstFix })` · `stopTracking()` · `isTracking()` · `getTrackingStatus()` · `setFollow(bool)` ·
+`isFollowing()` · `setPosition({ lat, lon, accuracy?, heading?, speed? })` · `getLocation()` · `clearLocation()`
 
-**Marcadores**
+**Marcadores:**
 `addMarker({ lat, lon, label?, color?, title?, onClick? })` → id · `removeMarker(id)` · `clearMarkers()`
 
-**Coordenadas**
+**Coordenadas:**
 `project(lat, lon)` → `{ x, y }` no viewBox · `unproject(x, y)` → `{ lat, lon }`
 
-**Ciclo de vida** — `destroy()`; propriedades `element` (raiz) e `svg`.
+**Ciclo de vida:** `destroy()`; propriedades `element` (raiz) e `svg`.
 
-### Avisos que o mapa dá
+### Eventos
 
-Use `map.on(nome, função)` para reagir quando algo acontece. Ele devolve uma função que cancela o aviso. Há também
-`once` (só uma vez) e `off`.
+`map.on(evento, fn)` retorna a função que remove o listener. Também estão disponíveis `once` e `off`.
 
 | Evento | Payload |
 |---|---|
@@ -207,24 +204,24 @@ Use `map.on(nome, função)` para reagir quando algo acontece. Ele devolve uma f
 | `click` | `{ state }` (sempre, mesmo sem seleção) |
 | `select` / `deselect` | `{ state, selected }` |
 | `viewchange` | `{ k, x, y }` |
-| `location` | `UserLocation` — `lat, lon, accuracy, heading, speed, state, insideBrazil, onMap, x, y, source` |
-| `statechange` | `{ previous, current, location }` — o usuário mudou de UF (ou entrou/saiu do Brasil) |
-| `locationerror` | `{ code, message }` — `PERMISSION_DENIED`, `POSITION_UNAVAILABLE`, `TIMEOUT`, `UNSUPPORTED`, `INSECURE_CONTEXT` |
-| `trackingchange` | `{ status, follow }` — status: `idle`, `requesting`, `tracking`, `paused`, `error` |
+| `location` | `UserLocation`: `lat, lon, accuracy, heading, speed, state, insideBrazil, onMap, x, y, source` |
+| `statechange` | `{ previous, current, location }`: mudança de UF, ou entrada/saída do Brasil |
+| `locationerror` | `{ code, message }`: `PERMISSION_DENIED`, `POSITION_UNAVAILABLE`, `TIMEOUT`, `UNSUPPORTED`, `INSECURE_CONTEXT` |
+| `trackingchange` | `{ status, follow }`, com status `idle`, `requesting`, `tracking`, `paused` ou `error` |
 
-### Usando sem desenhar o mapa
+### Funções independentes
 
-Algumas contas funcionam sozinhas:
+Disponíveis sem instanciar o mapa:
 
 ```js
 import { findStateAt, listStates, projectLatLon, haversineKm, LocationTracker, browserProvider } from 'mapa-brasil-interativo';
 
-findStateAt(-23.55, -46.63)?.name;        // 'São Paulo'  (3º argumento: tolerância em km)
+findStateAt(-23.55, -46.63)?.name;   // 'São Paulo' (3º argumento: tolerância em km)
 ```
 
-## Mudando as cores
+## Estilo e CSP
 
-Toda a aparência é controlada por variáveis de CSS, que você pode trocar no próprio elemento do mapa:
+A aparência é controlada por variáveis CSS, definidas no alvo ou em qualquer ancestral:
 
 ```css
 #mapa {
@@ -235,34 +232,37 @@ Toda a aparência é controlada por variáveis de CSS, que você pode trocar no 
 }
 ```
 
-O mapa coloca o próprio estilo na página. Se o seu site tem uma política de segurança rígida (CSP) que impede isso,
-passe `styleNonce`, ou use `injectStyles: false` e carregue o arquivo `dist/brazil-map.css`.
+Por padrão, o CSS é injetado em uma tag `<style id="bm-styles">`. Com uma Content-Security-Policy restritiva, informe
+`styleNonce`, ou use `injectStyles: false` e carregue `dist/brazil-map.css` (`import 'mapa-brasil-interativo/style.css'`).
 
-## Para todo mundo conseguir usar
+## Acessibilidade
 
-Cada estado funciona como um botão e tem nome lido por leitores de tela. Pelo teclado: **Tab** entra no mapa, as
-**setas** passam de um estado para outro, **Enter** ou espaço seleciona, **Esc** limpa e `+`, `-` e `0` controlam a
-aproximação. Quem prefere menos movimento na tela não vê animações.
+Cada estado é um botão (`role="button"`, `aria-pressed`) com o rótulo "Nome (UF)". **Tab** entra no mapa, as
+**setas** movem entre estados vizinhos, **Enter** e **Espaço** selecionam, **Esc** limpa a seleção e `+`, `-` e `0`
+controlam o zoom. O selo de localização é uma região `role="status"`, e as animações respeitam
+`prefers-reduced-motion`.
 
-## Sobre a precisão
+## Precisão da geometria
 
-Os contornos são aproximados. Servem para **visualizar**, não para cadastro, uso jurídico ou navegação. A origem do
-desenho está em `THIRD_PARTY_NOTICES.md`. Ela não diz de onde vêm os dados originais, então, se você precisa de
-informação oficial, refaça o desenho com o mapa do IBGE:
+Os contornos são simplificados (Douglas–Peucker, cerca de 1,4 km) e destinam-se à **visualização**, não a fins
+cadastrais, jurídicos ou de navegação. A origem da geometria está em `THIRD_PARTY_NOTICES.md`; o repositório de origem
+não declara a fonte primária. Para procedência oficial, regenere a geometria com a malha do IBGE:
 
 ```bash
 npm install
-# coloque o arquivo em data-src/br_states.geojson (veja data-src/LEIA-ME.md)
-EPS=0.3 npm run build:data    # quanto menor o número, mais detalhe e mais pesado
+# salve em data-src/br_states.geojson (veja data-src/LEIA-ME.md)
+EPS=0.3 npm run build:data   # tolerância de simplificação em unidades do viewBox; menor = mais detalhe e mais bytes
 npm run build
 ```
 
-## Para quem vai mexer no código
+## Desenvolvimento
 
 ```bash
 npm install
-npm test              # monta e testa
-npm run test:e2e      # testa num Chrome de verdade (se preciso, informe o caminho com CHROME=...)
+npm test           # build e testes unitários (projeção, capitais nos estados corretos, rastreador, simulador)
+npm run test:e2e   # Chrome real via playwright-core, com GPS emulado (CHROME=/caminho/do/chrome, se necessário)
 ```
 
-Licença MIT. Veja `LICENSE` e `THIRD_PARTY_NOTICES.md`.
+## Licença
+
+MIT. Veja `LICENSE` e `THIRD_PARTY_NOTICES.md`.

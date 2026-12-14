@@ -1,41 +1,44 @@
-# Antes de usar para valer
+# Uso em produção
 
-O mapa foi testado com **equipamentos de mentira**. Antes de confiar nele no dia a dia, vale gastar uma hora
-conferindo com os de verdade.
+O plugin foi validado apenas com hosts fictícios. Antes de usá-lo em produção, confira o comportamento com o seu
+ambiente.
 
-## Faça estes testes
+## Validação
 
-- [ ] Desligue um equipamento e veja se ele fica vermelho.
-- [ ] Coloque outro em manutenção no Zabbix e veja se ele fica roxo.
-- [ ] Olhe a lista **Não aparecem no mapa** e complete as coordenadas que faltarem.
-- [ ] Confira se todos têm o teste de conexão. Os que não têm ficam cinza.
-- [ ] Deixe a tela aberta por uns 10 minutos, atualizando sozinha, e veja se nada fica cinza sem motivo.
+- [ ] Todos os hosts têm o item de ping. Hosts sem ele aparecem como sem dados.
+- [ ] Um host real desligado aparece em vermelho.
+- [ ] Um host com manutenção criada no Zabbix aparece em roxo.
+- [ ] A lista **Não aparecem no mapa** está vazia ou contém apenas hosts esperados.
+- [ ] Com o dashboard aberto e em atualização automática por 10 minutos, nenhum host fica cinza sem motivo.
 
-## Pense nisto
+## Riscos operacionais
 
-**Alarme falso.** Uma única falha no teste de conexão já deixa o equipamento vermelho. O Zabbix, por padrão, espera
-três falhas antes de avisar. Se a sua rede costuma oscilar, o mapa vai piscar mais que o Zabbix.
+**Falsos positivos.** Uma única falha de ping marca o host como fora do ar, enquanto a trigger padrão do Zabbix espera
+três. Em redes instáveis, o mapa oscilará mais que os alertas do Zabbix.
 
-**Atualizações do Grafana.** Fixe a versão que você instalou. Uma atualização automática pode fazer o plugin parar de
-funcionar.
+**Atualizações do Grafana.** Fixe a versão do Grafana. Por não ser assinado nem testado em outras versões, o plugin
+pode deixar de funcionar após uma atualização.
 
-**Atualização da tela.** Ative a atualização automática do dashboard. Sem ela, o mapa mostra uma foto antiga, com um
-aviso.
+**Atualização automática.** Configure o *refresh* do dashboard. Sem ele, os dados envelhecem e o painel exibe o aviso
+de dados desatualizados.
 
-**Quem pode ver o quê.** Quem tem acesso à conexão com o Zabbix dentro do Grafana consegue ver tudo o que o usuário
-dessa conexão vê. Isso é do próprio Grafana com o Zabbix, não do mapa. Crie um usuário que só possa ler, e só os
-grupos necessários.
+**Permissões.** Quem pode consultar o datasource do Zabbix no Grafana tem acesso, pelo proxy, a tudo o que a
+credencial do datasource alcança. Isso é uma característica do datasource, independente deste plugin. Use um usuário
+somente leitura, restrito aos grupos necessários.
 
-## Até onde ele vai
+## Limites
 
-- Cada mapa mostra **um grupo** do Zabbix.
-- Desenha no máximo 2.000 pontos. Testamos com 120.
-- Cada pessoa com a tela aberta gera algumas consultas ao Zabbix a cada atualização. Com muita gente olhando, fique de
-  olho no desempenho.
-- O contorno dos estados é simplificado. Serve para visualizar, não para documentos oficiais. Se precisar de precisão
-  oficial, a biblioteca explica como refazer o desenho com o mapa do IBGE.
+- Um grupo de hosts por painel, informado pelo nome exato.
+- Até 6 requisições por atualização, por usuário com o dashboard aberto, sem cache. Avalie a carga sobre o Zabbix com
+  muitos usuários simultâneos.
+- No máximo 2.000 marcadores por painel; a lista lateral não é paginada.
+- O contorno dos estados é simplificado e serve para visualização, não para fins cadastrais ou oficiais. A fonte
+  primária da geometria não é declarada; para uso institucional, regenere-a a partir da malha do IBGE (veja o
+  [README da biblioteca](../mapa-brasil-interativo/README.md#precisão-da-geometria)).
 
-## O que ainda não testamos
+## Cobertura dos testes
 
-Equipamentos reais, manutenção criada no próprio Zabbix, grande quantidade de pontos, várias pessoas ao mesmo tempo,
-celular e outras versões do Grafana e do Zabbix.
+Testado com Grafana 13.4.0, Zabbix 7.0 e 120 hosts fictícios, no Chromium.
+
+Não testado: hosts reais, manutenção criada pelo Zabbix, volumes acima de 120 hosts, uso simultâneo por muitos
+usuários, dispositivos móveis e outras versões do Grafana e do Zabbix.
