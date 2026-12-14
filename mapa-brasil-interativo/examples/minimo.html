@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapa do Brasil — exemplo mínimo</title>
+</head>
+<body style="margin:0;padding:24px;font-family:system-ui,sans-serif">
+  <h1 style="font-size:18px">Clique em um estado ou no botão de localização (◎)</h1>
+  <div id="mapa" style="max-width:640px"></div>
+  <p id="info">Nenhum estado selecionado.</p>
+
+  <script src="../dist/brazil-map.min.js"></script>
+  <script>
+    const map = new BrazilMapLib.BrazilMap('#mapa', { geolocation: true });
+
+    map.on('select', ({ state }) => {
+      document.getElementById('info').textContent =
+        `${state.name} (${state.uf}) — capital: ${state.capital.name}`;
+    });
+    map.on('location', (loc) => console.log('Você está em:', loc.state ? loc.state.uf : 'fora do Brasil'));
+  </script>
+</body>
+</html>

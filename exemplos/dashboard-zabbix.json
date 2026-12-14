@@ -1,0 +1,57 @@
+{
+  "uid": "mapa-brasil",
+  "title": "Mapa do Brasil (Zabbix)",
+  "tags": [
+    "zabbix",
+    "mapa"
+  ],
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "local-mapabrasil-panel",
+      "title": "Hosts por estado",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 22
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "grafana"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "grafana"
+          },
+          "queryType": "randomWalk"
+        }
+      ],
+      "options": {
+        "fonte": "zabbix",
+        "grupo": "NOME DO SEU GRUPO",
+        "tagUf": "uf",
+        "zabbixUid": "",
+        "cores": "semaforo",
+        "mostrarLegenda": true,
+        "lista": true,
+        "rotulos": true,
+        "localizacao": true,
+        "roda": false
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    }
+  ]
+}

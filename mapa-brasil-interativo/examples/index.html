@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapa do Brasil interativo — demonstração</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f4f6f9;--card:#fff;--fg:#1b2735;--mut:#66758a;--line:#dde3ea;--pri:#2f6fdd;--pri-fg:#fff}
+    @media (prefers-color-scheme:dark){:root{--bg:#0f151d;--card:#18212c;--fg:#e6edf5;--mut:#92a1b5;--line:#2a3646;--pri:#5b9bff;--pri-fg:#0b1320}}
+    :root[data-force="light"]{color-scheme:light;--bg:#f4f6f9;--card:#fff;--fg:#1b2735;--mut:#66758a;--line:#dde3ea;--pri:#2f6fdd;--pri-fg:#fff}
+    :root[data-force="dark"]{color-scheme:dark;--bg:#0f151d;--card:#18212c;--fg:#e6edf5;--mut:#92a1b5;--line:#2a3646;--pri:#5b9bff;--pri-fg:#0b1320}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;max-width:1280px;margin:0 auto;padding:20px;align-items:start}
+    @media (max-width:900px){.layout{grid-template-columns:1fr}}
+    .map-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0;overflow:hidden;position:sticky;top:20px}
+    @media (max-width:900px){.map-card{position:static}}
+    #mapa{height:calc(100vh - 42px);min-height:480px}
+    @media (max-width:900px){#mapa{height:auto;min-height:0}}
+    .panel{display:grid;gap:14px}
+    h1{font-size:22px;margin:0 0 2px} h2{font-size:13px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+    p{margin:0}.sub{color:var(--mut)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+    button,select{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer}
+    button:hover{border-color:var(--pri)} button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+    button.primary{background:var(--pri);color:var(--pri-fg);border-color:transparent;font-weight:600}
+    select{max-width:100%}
+    label{display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer}
+    .hint{color:var(--mut);font-size:12px;margin-top:8px}
+    #sel-list{min-height:20px;display:flex;gap:6px;flex-wrap:wrap}
+    .chip{background:color-mix(in srgb,var(--pri) 16%,transparent);color:var(--fg);border-radius:999px;padding:2px 10px;font-weight:600;font-size:12px}
+    #log{list-style:none;margin:0;padding:0;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);max-height:190px;overflow:auto}
+    #log li{padding:2px 0;border-bottom:1px dashed var(--line)} #log b{color:var(--fg);font-weight:600}
+  </style>
+</head>
+<body>
+<main class="layout">
+  <section class="map-card"><div id="mapa"></div></section>
+
+  <aside class="panel">
+    <header>
+      <h1>Mapa do Brasil interativo</h1>
+      <p class="sub">SVG, sem dependências. Passe o mouse, clique, arraste, use a roda do mouse (ou pinça no celular).</p>
+    </header>
+
+    <div class="card">
+      <h2>Geolocalização em tempo real</h2>
+      <div class="row">
+        <button id="btn-gps" class="primary">Usar minha localização</button>
+        <button id="btn-stop">Parar</button>
+      </div>
+      <label><input type="checkbox" id="chk-follow"> Seguir minha posição (centralizar a cada atualização)</label>
+      <div class="row">
+        <select id="sel-route" aria-label="Rota simulada"></select>
+        <button id="btn-sim">Simular viagem</button>
+      </div>
+      <p class="hint" id="geo-hint">O navegador vai pedir permissão. Sem GPS à mão? Use a simulação: o mapa recebe posições como se fossem reais (linha reta entre os pontos, em velocidade acelerada).</p>
+    </div>
+
+    <div class="card">
+      <h2>Seleção e navegação</h2>
+      <div id="sel-list"><span class="sub">Nenhum estado selecionado</span></div>
+      <div class="row" id="regions"></div>
+    </div>
+
+    <div class="card">
+      <h2>Mapa coroplético</h2>
+      <div class="row">
+        <button id="btn-choro">Aplicar dados fictícios</button>
+        <button id="btn-clear">Limpar</button>
+      </div>
+      <p class="hint">Valores inventados só para demonstrar <code>setChoropleth()</code>.</p>
+    </div>
+
+    <div class="card">
+      <h2>Tema</h2>
+      <select id="sel-theme" aria-label="Tema">
+        <option value="auto">Automático (sistema)</option><option value="light">Claro</option><option value="dark">Escuro</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h2>Eventos</h2>
+      <ul id="log" aria-live="off"></ul>
+    </div>
+  </aside>
+</main>
+
+<script src="../dist/brazil-map.min.js"></script>
+<script>
+const { BrazilMap, simulateRoute, browserProvider, haversineKm } = BrazilMapLib;
+const $ = (id) => document.getElementById(id);
+
+// ---- fonte de posições: GPS do navegador OU simulação (provedor personalizado) ----
+const source = { mode: 'device', route: null };
+const provider = {
+  start(onPosition, onError) {
+    const p = source.mode === 'sim'
+      ? simulateRoute(source.route, { speedKmh: source.speed, intervalMs: 250, accuracy: 20 })
+      : browserProvider({ highAccuracy: true });
+    return p.start(onPosition, onError);
+  },
+};
+
+const map = new BrazilMap('#mapa', {
+  geolocation: { provider, trail: true, tolerance: 3 },
+  selectable: true,
+});
+window.__map = map; // útil para experimentar no console
+
+// ---- log de eventos ----
+function log(type, text) {
+  const li = document.createElement('li');
+  const b = document.createElement('b'); b.textContent = type;
+  li.append(b, ' ' + text);
+  $('log').prepend(li);
+  while ($('log').children.length > 40) $('log').lastChild.remove();
+}
+let lastLogged = 0;
+map.on('ready', () => log('ready', 'mapa pronto'));
+map.on('select', ({ state }) => log('select', `${state.uf} — ${state.name}`));
+map.on('deselect', ({ state }) => log('deselect', state.uf));
+map.on('statechange', ({ previous, current }) => log('statechange', `${previous?.uf ?? 'fora'} → ${current?.uf ?? 'fora do Brasil'}`));
+map.on('location', (l) => {
+  if (Date.now() - lastLogged < 1500) return; lastLogged = Date.now();
+  log('location', `${l.lat.toFixed(4)}, ${l.lon.toFixed(4)} ±${l.accuracy ? Math.round(l.accuracy) : '?'} m`);
+});
+map.on('locationerror', (e) => log('erro', e.code));
+map.on('trackingchange', ({ status, follow }) => { log('tracking', `${status}${follow ? ' (seguindo)' : ''}`); $('chk-follow').checked = follow; });
+
+// ---- seleção ----
+map.on('select', renderSelection); map.on('deselect', renderSelection);
+function renderSelection() {
+  const box = $('sel-list'); box.replaceChildren();
+  const sel = map.getSelected();
+  if (!sel.length) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = 'Nenhum estado selecionado'; box.append(s); return; }
+  for (const s of sel) { const c = document.createElement('span'); c.className = 'chip'; c.textContent = `${s.name} · capital ${s.capital.name}`; box.append(c); }
+}
+for (const r of ['Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul']) {
+  const b = document.createElement('button'); b.textContent = r;
+  b.onclick = () => map.zoomTo(map.getStates().filter((s) => s.region === r).map((s) => s.uf));
+  $('regions').append(b);
+}
+const all = document.createElement('button'); all.textContent = 'Brasil inteiro'; all.onclick = () => map.resetView(); $('regions').append(all);
+
+// ---- geolocalização ----
+$('btn-gps').onclick = () => { map.stopTracking(); source.mode = 'device'; map.clearLocation(); map.startTracking({ zoomToFirstFix: true }); };
+$('btn-stop').onclick = () => map.stopTracking();
+$('chk-follow').onchange = (e) => map.setFollow(e.target.checked);
+
+const ROUTES = {
+  'MT → MS → GO (cruza 3 estados)': [[-15.6014, -56.0979], [-20.4697, -54.6201], [-16.6869, -49.2648]],
+  'São Paulo → Rio de Janeiro': [[-23.5505, -46.6333], [-23.0, -45.5], [-22.9068, -43.1729]],
+  'Curitiba → Florianópolis → Porto Alegre': [[-25.4284, -49.2733], [-27.5954, -48.548], [-30.0346, -51.2177]],
+  'Buenos Aires → Porto Alegre (entra no Brasil)': [[-34.6037, -58.3816], [-34.9011, -56.1645], [-33.69, -53.46], [-30.0346, -51.2177]],
+  'Brasília → Goiânia': [[-15.7939, -47.8828], [-16.6869, -49.2648]],
+  'Belém → São Luís → Fortaleza': [[-1.4558, -48.4902], [-2.5307, -44.3068], [-3.7319, -38.5267]],
+};
+for (const name of Object.keys(ROUTES)) { const o = document.createElement('option'); o.textContent = name; $('sel-route').append(o); }
+$('btn-sim').onclick = () => {
+  const route = ROUTES[$('sel-route').value];
+  let km = 0; for (let i = 0; i < route.length - 1; i++) km += haversineKm({ lat: route[i][0], lon: route[i][1] }, { lat: route[i + 1][0], lon: route[i + 1][1] });
+  source.mode = 'sim'; source.route = route; source.speed = (km / 25) * 3600; // percorre em ~25 s
+  map.stopTracking(); map.clearLocation();
+  map.startTracking();
+  map.setFollow(true);
+  $('geo-hint').textContent = `Simulando ${Math.round(km)} km em ~25 s. Arraste o mapa para parar de seguir.`;
+};
+
+// ---- coroplético ----
+$('btn-choro').onclick = () => {
+  const values = {}; for (const s of map.getStates()) values[s.uf] = (s.code * 37) % 100 + 5;
+  map.setChoropleth(values, { colors: ['#e0f2fe', '#38bdf8', '#1e3a8a'], legendTitle: 'Índice fictício', format: (v) => v.toFixed(0) + ' pts' });
+};
+$('btn-clear').onclick = () => map.clearChoropleth();
+
+// ---- tema ----
+$('sel-theme').onchange = (e) => {
+  const v = e.target.value; map.setTheme(v);
+  if (v === 'auto') document.documentElement.removeAttribute('data-force'); else document.documentElement.setAttribute('data-force', v);
+};
+</script>
+</body>
+</html>

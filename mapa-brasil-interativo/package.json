@@ -1,0 +1,43 @@
+{
+  "name": "mapa-brasil-interativo",
+  "version": "1.0.0",
+  "description": "Mapa SVG interativo do Brasil com geolocalização em tempo real. Sem dependências, TypeScript, ESM/CJS/IIFE.",
+  "keywords": ["brasil", "brazil", "mapa", "map", "svg", "geolocalização", "geolocation", "estados", "choropleth", "gps"],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "unpkg": "./dist/brazil-map.min.js",
+  "jsdelivr": "./dist/brazil-map.min.js",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./style.css": {
+      "types": "./dist/style.d.ts",
+      "default": "./dist/brazil-map.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "src", "scripts", "examples", "README.md", "LICENSE"],
+  "scripts": {
+    "build:data": "node scripts/build-data.mjs",
+    "build": "node scripts/build.mjs && tsc -p .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "npm run build && node --test test/unit.test.mjs",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "polylabel": "^2.1.0",
+    "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
+    "typescript": "^7.0.2"
+  }
+}
