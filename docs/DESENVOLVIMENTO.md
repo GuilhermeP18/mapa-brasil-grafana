@@ -19,8 +19,22 @@ compilam a biblioteca antes de usá-la.
 |---|---|
 | `npm test` | Testes unitários da biblioteca e das regras do modo Zabbix (`plugin/test/`) |
 | `npm run test:e2e --prefix mapa-brasil-interativo` | Teste da biblioteca em navegador. Requer Chrome; informe o caminho com `CHROME=...` se necessário. |
+| `npm run test:zabbix -- [versões]` | Modo Zabbix contra versões reais do Zabbix (padrão: 4.2 a 8.0). Requer Docker. |
+| `npm run test:grafana -- [versões]` | Painel em versões do Grafana, no Chrome (padrão: 10.0 a 13.4). Requer Docker, Chrome e `npm run build`. |
 
-A interface do painel no Grafana não tem testes automatizados. Valide as mudanças visuais no ambiente de
+Os testes de compatibilidade usam contêineres descartáveis e cobrem dois eixos:
+
+- **Zabbix:** para cada versão, sobe o Zabbix e um Grafana 13.4 com o plugin do Zabbix, cria hosts com coordenadas e
+  executa o `doZabbix` pelo proxy do datasource, como no navegador. Confere ping, fora do ar, tag `uf` e a
+  associação dos problemas aos hosts.
+- **Grafana:** para cada versão, sobe o Grafana com o plugin de `plugin/dist` e um Zabbix 7.0, abre um dashboard no
+  Chrome e confere os dois modos do painel (consulta e Zabbix) e o zoom pela roda.
+
+Cada versão leva de 2 a 5 minutos. `PARALELO` define quantas rodam ao mesmo tempo, `MANTER=1` mantém os
+contêineres no fim e `SHOTS=<pasta>` salva capturas do teste do Grafana. No GitHub Actions, o workflow
+**Compatibilidade** roda uma versão por job, a cada mudança no código e uma vez por mês.
+
+O teste do Grafana confere o que o painel desenha, não a aparência. Valide as mudanças visuais no ambiente de
 [exemplos](../exemplos/README.md): após cada `npm run build`, reinicie o contêiner e recarregue a página com
 **Ctrl+Shift+R**.
 

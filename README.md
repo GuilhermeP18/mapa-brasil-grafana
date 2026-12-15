@@ -52,8 +52,16 @@ ambiente de [exemplos](exemplos/README.md).
 
 ## Compatibilidade
 
-Testado com Grafana 13.4.0 e Zabbix 7.0. O plugin **não é assinado**: precisa ser liberado na configuração do Grafana
-e não pode ser usado no Grafana Cloud.
+| Componente | Versões testadas |
+|---|---|
+| Grafana | 10.0, 10.4, 11.6, 12.4 e 13.4 |
+| Zabbix (fonte Grupo do Zabbix) | 4.2, 4.4, 5.0, 5.2, 5.4, 6.0, 6.2, 6.4, 7.0, 7.2, 7.4 e 8.0 |
+| Plugin Zabbix para Grafana | A versão mais recente compatível com cada Grafana (4.6.1 no Grafana 10.0; 6.13.0 do 10.4 em diante) |
+
+A compatibilidade é verificada pelo workflow [Compatibilidade](.github/workflows/compatibilidade.yml), que sobe cada
+versão em contêineres e testa o plugin de ponta a ponta (veja [Desenvolvimento](docs/DESENVOLVIMENTO.md#testes)).
+
+O plugin **não é assinado**: precisa ser liberado na configuração do Grafana e não pode ser usado no Grafana Cloud.
 
 ## Licença
 
