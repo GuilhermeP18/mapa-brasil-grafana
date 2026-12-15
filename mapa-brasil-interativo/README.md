@@ -147,7 +147,7 @@ com proporção fixa; se o alvo for mais baixo, o mapa é centralizado.
 | `labelSize` | `11` | Tamanho do rótulo, em px |
 | `zoom` | `true` | Zoom e arrasto. Com `false`, gestos de toque não são capturados |
 | `minZoom` / `maxZoom` | `1` / `16` | |
-| `wheelZoom` | `true` | `true`, `'ctrl'` (só com Ctrl/⌘) ou `false` |
+| `wheelZoom` | `true` | `true`, `'ctrl'` (só com Ctrl/⌘) ou `false`. O zoom é animado e centrado no cursor; com `prefers-reduced-motion`, é instantâneo |
 | `controls` | `true` | Botões de zoom, restaurar e localizar |
 | `selectable` | `true` | `true` (um por vez), `'multiple'` ou `false` |
 | `selected` | `[]` | Estados selecionados inicialmente, ex.: `['SP', 'RJ']` |

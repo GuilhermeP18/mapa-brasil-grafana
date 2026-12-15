@@ -98,9 +98,12 @@ console.log('\n[1] renderização e interação básica');
   await check('roda do mouse dá zoom no ponto do cursor', async () => {
     const box = await page.locator('.bm-svg').boundingBox();
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    const antes = (await view(page)).k;
     await page.mouse.wheel(0, -500);
-    await page.waitForTimeout(150);
-    assert.ok((await view(page)).k > 1.5);
+    // zoom suave: logo após o evento ainda não chegou ao alvo, mas chega em seguida
+    const logo = (await view(page)).k;
+    assert.ok(logo < antes * 2.4, `deveria animar, mas saltou para ${logo}`);
+    await page.waitForFunction((k0) => __map.getView().k > k0 * 2.3, antes, { timeout: 2000 });
   });
   await check('arrastar move o mapa e NÃO seleciona o estado sob o cursor', async () => {
     const before = await view(page);
@@ -340,7 +343,8 @@ console.log('\n[7] opções: dois mapas na mesma página, seleção múltipla, t
       const svg = m2.svg; const r = svg.getBoundingClientRect();
       svg.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
     });
-    assert.ok((await page.evaluate(() => m2.getView().k)) > 1.2);
+    // o zoom da roda é animado: espera chegar
+    await page.waitForFunction(() => m2.getView().k > 1.2, null, { timeout: 2000 });
   });
   await check('destruir um mapa não afeta o outro', async () => {
     await page.evaluate(() => m2.destroy());

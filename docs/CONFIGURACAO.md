@@ -83,7 +83,7 @@ identificados pelo nome, sem diferenciar maiúsculas e minúsculas:
 | Título da legenda | vazio | Se vazio, usa o nome do campo de valor ou "Hosts em alerta". |
 | Lista lateral | ligada | Oculta automaticamente em painéis com menos de 560 px de largura. |
 | Nomes dos estados | ligado | |
-| Zoom com a roda sem Ctrl | desligado | Desligado, o zoom pela roda exige **Ctrl**, e a rolagem da página não é capturada. |
+| Zoom com a roda do mouse | ligado | Zoom suave, centrado no cursor. Desligado, o zoom pela roda exige **Ctrl**, e a rolagem da página não é capturada. |
 
 Com a fonte Zabbix, a visão nacional mostra apenas os marcadores de hosts que exigem atenção. A caixa **todos os
 hosts**, na lista lateral, exibe os demais. São desenhados no máximo 2.000 marcadores, com prioridade para os mais

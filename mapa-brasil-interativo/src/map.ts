@@ -47,6 +47,8 @@ const H = VIEWBOX.height;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+// constante de tempo do zoom suave da roda: ~63% do caminho a cada WHEEL_TAU_MS
+const WHEEL_TAU_MS = 90;
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -210,6 +212,8 @@ export class BrazilMap {
   private view: MapView = { k: 1, x: 0, y: 0 };
   private ppu = 0.6; // pixels por unidade do viewBox
   private anim: number | null = null;
+  private wheelK: number | null = null;
+  private wheelPivot = { x: 0, y: 0 };
   private readonly pointers = new Map<number, Point>();
   private gesture: Gesture | null = null;
   private dragging = false;
@@ -561,6 +565,37 @@ export class BrazilMap {
   private cancelAnim(): void {
     if (this.anim !== null) cancelAnimationFrame(this.anim);
     this.anim = null;
+    this.wheelK = null;
+  }
+
+  /**
+   * Zoom suave da roda: cada evento só move o alvo (`wheelK`); um laço de quadros aproxima o zoom atual do alvo
+   * (exponencialmente, em escala logarítmica), mantendo fixo o ponto sob o cursor.
+   */
+  private wheelZoomTo(px: number, py: number, factor: number): void {
+    if (this.wheelK === null) this.cancelAnim();   // interrompe outra animação (ex.: resetView)
+    this.wheelK = clamp((this.wheelK ?? this.view.k) * factor, this.o.minZoom, this.o.maxZoom);
+    this.wheelPivot = { x: px, y: py };
+    if (this.anim !== null) return;                // o laço já está rodando e vai buscar o novo alvo
+    let last = performance.now();
+    const step = (now: number) => {
+      const alvo = this.wheelK;
+      if (alvo === null) return;
+      const dt = Math.min(64, now - last);
+      last = now;
+      const a = 1 - Math.exp(-dt / WHEEL_TAU_MS);
+      const atual = this.view.k;
+      const fim = Math.abs(Math.log(alvo / atual)) < 2e-3;
+      const k = fim ? alvo : atual * Math.pow(alvo / atual, a);
+      const f = k / atual;
+      const { x, y } = this.wheelPivot;
+      this.setViewNow({ k, x: x - (x - this.view.x) * f, y: y - (y - this.view.y) * f });
+      if (fim) {
+        this.anim = null;
+        this.wheelK = null;
+      } else this.anim = requestAnimationFrame(step);
+    };
+    this.anim = requestAnimationFrame(step);
   }
 
   private animateTo(target: MapView, duration = 480): void {
@@ -1256,7 +1291,8 @@ export class BrazilMap {
     const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY;
     const factor = Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0018));
     const p = this.clientToView(e.clientX, e.clientY);
-    this.zoomAt(p.x, p.y, this.view.k * factor);
+    if (reducedMotion()) this.zoomAt(p.x, p.y, this.view.k * factor);
+    else this.wheelZoomTo(p.x, p.y, factor);
   }
 
   // ============================================================ renderização dependente de escala/estado
