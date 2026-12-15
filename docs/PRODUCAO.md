@@ -38,7 +38,8 @@ somente leitura, restrito aos grupos necessários.
 
 ## Cobertura dos testes
 
-Testado com Grafana 13.4.0, Zabbix 7.0 e 120 hosts fictícios, no Chromium.
+Os testes automatizados cobrem Grafana 10.0 a 13.4 e Zabbix 4.2 a 8.0, com 30 hosts fictícios, no Chrome
+(veja a seção Compatibilidade do [README](../README.md#compatibilidade)).
 
 Não testado: hosts reais, manutenção criada pelo Zabbix, volumes acima de 120 hosts, uso simultâneo por muitos
-usuários, dispositivos móveis e outras versões do Grafana e do Zabbix.
+usuários e dispositivos móveis.

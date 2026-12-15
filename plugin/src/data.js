@@ -149,7 +149,8 @@ export function montarZabbix({ hosts, itens, problemas, triggers }, o, agora) {
     const temPos = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
     if (!temPos) lat = lon = null;
     const noContorno = temPos ? findStateAt(lat, lon, MARGEM_KM)?.uf ?? null : null;
-    const uf = paraUf(h.tags.find((t) => t.tag === o.tagUf)?.value) ?? noContorno;
+    // tags de host existem a partir do Zabbix 4.2; antes disso o campo nao vem e a UF sai das coordenadas
+    const uf = paraUf((h.tags ?? []).find((t) => t.tag === o.tagUf)?.value) ?? noContorno;
 
     let foraDoMapa = '';
     if (!temPos) foraDoMapa = textoLat || textoLon ? `coordenada inválida: ${textoLat} / ${textoLon}` : 'sem coordenada no inventário';

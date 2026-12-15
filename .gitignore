@@ -4,3 +4,4 @@ dist/
 *.tgz
 .env
 mapa-brasil-interativo/data-src/*.geojson
+plugin/capturas/

@@ -1,0 +1,48 @@
+# Pilha descartável usada por run.mjs: Zabbix de uma versão + Grafana com o plugin do Zabbix.
+# As variáveis são definidas pelo run.mjs.
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix"]
+      interval: 3s
+      retries: 40
+
+  server:
+    image: zabbix/zabbix-server-pgsql:alpine-${ZBX_VERSION}-latest
+    environment: &zbx-db
+      DB_SERVER_HOST: db
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+      ZBX_CACHEUPDATEFREQUENCY: 10
+      ZBX_ALLOWUNSUPPORTEDDBVERSIONS: 1
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-${ZBX_VERSION}-latest
+    environment:
+      <<: *zbx-db
+      ZBX_SERVER_HOST: server
+      PHP_TZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:${ZBX_PORTA}:${ZBX_WEB_PORT}"
+    depends_on:
+      - server
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SENHA}
+      GF_PLUGINS_PREINSTALL_SYNC: alexanderzobnin-zabbix-app # antes do provisionamento, que precisa do app
+      ZBX_WEB_PORT: ${ZBX_WEB_PORT}
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "127.0.0.1:${GF_PORTA}:3000"

@@ -35,6 +35,13 @@ test('com varios itens de ping, so fica fora se todos falharem', () => {
   assert.equal(status({ hosts: [host('1')], itens: [k(0, 'a'), k(0, 'b')] }), 'fora');
 });
 
+test('host sem o campo tags (Zabbix 4.0) usa a UF das coordenadas', () => {
+  const { tags, ...semTags } = host('1');
+  const m = montar({ hosts: [semTags], itens: [item('1', 1)] });
+  assert.equal(m.pontos[0].uf, 'SP');
+  assert.equal(m.pontos[0].status, 'ok');
+});
+
 test('manutencao tem prioridade e nao conta como problema', () => {
   const m = montar({ hosts: [host('1', { maintenance_status: '1' })], itens: [item('1', 0)] });
   assert.equal(m.pontos[0].status, 'manutencao');

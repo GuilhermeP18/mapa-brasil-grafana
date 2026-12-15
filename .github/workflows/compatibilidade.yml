@@ -1,0 +1,56 @@
+name: Compatibilidade
+on:
+  pull_request:
+    paths: [plugin/src/**, plugin/test/**, mapa-brasil-interativo/src/**, .github/workflows/compatibilidade.yml]
+  push:
+    branches: [main]
+    paths: [plugin/src/**, plugin/test/**, mapa-brasil-interativo/src/**, .github/workflows/compatibilidade.yml]
+  schedule:
+    - cron: '0 6 1 * *' # mensal: as imagens "-latest" do Zabbix e o plugin do Zabbix recebem atualizações
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zabbix:
+    name: Zabbix ${{ matrix.zabbix }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        zabbix: ['4.2', '4.4', '5.0', '5.2', '5.4', '6.0', '6.2', '6.4', '7.0', '7.2', '7.4', '8.0']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm run setup
+      - run: npm run build
+      - run: npm run test:zabbix -- ${{ matrix.zabbix }}
+
+  grafana:
+    name: Grafana ${{ matrix.grafana }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        grafana: ['10.0.13', '10.4.19', '11.6.16', '12.4.17', '13.4.0']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm run setup
+      - run: npm run build
+      - run: npm run test:grafana -- ${{ matrix.grafana }}
+        env:
+          SHOTS: capturas
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: captura-grafana-${{ matrix.grafana }}
+          path: plugin/capturas/
+          if-no-files-found: ignore

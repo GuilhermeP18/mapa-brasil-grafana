@@ -7,6 +7,9 @@
 - Zoom pela roda do mouse agora é animado (suave) e centrado no cursor.
 - A opção **Zoom com a roda sem Ctrl** passa a se chamar **Zoom com a roda do mouse** e vem ligada por padrão.
   Painéis já salvos mantêm o valor que tinham.
+- Compatibilidade declarada e testada: Grafana 10.0 a 13.4 e Zabbix 4.2 a 8.0. O workflow **Compatibilidade** testa
+  cada versão em contêineres, a cada mudança no código e uma vez por mês.
+- Hosts sem o campo `tags` na resposta do Zabbix não interrompem mais o painel; a UF vem das coordenadas.
 
 ## 1.1.1 (14/12/2026)
 
