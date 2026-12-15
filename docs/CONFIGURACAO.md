@@ -83,7 +83,6 @@ identificados pelo nome, sem diferenciar maiúsculas e minúsculas:
 | Título da legenda | vazio | Se vazio, usa o nome do campo de valor ou "Hosts em alerta". |
 | Lista lateral | ligada | Oculta automaticamente em painéis com menos de 560 px de largura. |
 | Nomes dos estados | ligado | |
-| Botão de localização | ligado | Exige `https://` ou `localhost`. |
 | Zoom com a roda sem Ctrl | desligado | Desligado, o zoom pela roda exige **Ctrl**, e a rolagem da página não é capturada. |
 
 Com a fonte Zabbix, a visão nacional mostra apenas os marcadores de hosts que exigem atenção. A caixa **todos os

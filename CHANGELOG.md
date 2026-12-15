@@ -3,6 +3,7 @@
 ## Não lançado
 
 - O build do plugin gera o zip com Node.js e deixa de depender do Python, o que corrige o `npm run build` no Windows.
+- Removidos do painel o botão de localização do usuário e a opção **Botão de localização**.
 
 ## 1.1.1 (14/12/2026)
 

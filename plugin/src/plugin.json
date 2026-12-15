@@ -3,7 +3,7 @@
   "name": "Mapa do Brasil",
   "id": "local-mapabrasil-panel",
   "info": {
-    "description": "Mapa interativo do Brasil: estados coloridos, marcadores e localização",
+    "description": "Mapa interativo do Brasil: estados coloridos e marcadores",
     "author": { "name": "local" },
     "keywords": ["brasil", "mapa", "uf"],
     "logos": { "small": "img/logo.svg", "large": "img/logo.svg" },
