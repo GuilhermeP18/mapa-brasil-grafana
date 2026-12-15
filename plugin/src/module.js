@@ -87,7 +87,7 @@ function Painel({ data, options: o, width, height, replaceVariables }) {
     const m = new BrazilMap(alvo.current, {
       theme: theme.isDark ? 'dark' : 'light',
       labels: o.rotulos,
-      geolocation: o.localizacao,
+      geolocation: false,
       wheelZoom: o.roda ? true : 'ctrl',
       tooltip: (estado) => {
         const n = document.createElement('div');
@@ -110,7 +110,7 @@ function Painel({ data, options: o, width, height, replaceVariables }) {
     m.on('deselect', escolher);
     setMapa(m);
     return () => m.destroy();
-  }, [theme.isDark, o.rotulos, o.localizacao, o.roda]);
+  }, [theme.isDark, o.rotulos, o.roda]);
 
   const ufAnterior = useRef(null);
   useEffect(() => {
@@ -234,7 +234,6 @@ export const plugin = new PanelPlugin(Painel)
     texto('legenda', 'Título da legenda', '', undefined, ['Mapa']);
     b.addBooleanSwitch({ path: 'lista', name: 'Lista lateral', category: ['Mapa'], defaultValue: true });
     b.addBooleanSwitch({ path: 'rotulos', name: 'Nomes dos estados', category: ['Mapa'], defaultValue: true });
-    b.addBooleanSwitch({ path: 'localizacao', name: 'Botão de localização', category: ['Mapa'], defaultValue: true });
     b.addBooleanSwitch({ path: 'roda', name: 'Zoom com a roda sem Ctrl', category: ['Mapa'], defaultValue: false });
     texto('variavel', 'Variável que recebe a UF clicada', 'Nome de uma variável do dashboard (com "Include All")', undefined, ['Interação']);
   });

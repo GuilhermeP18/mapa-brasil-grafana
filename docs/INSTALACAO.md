@@ -74,4 +74,3 @@ Substitua a pasta `local-mapabrasil-panel/` pela da nova versão, reinicie o Gra
 | Erro "grupo não encontrado" | Nome do grupo diferente do cadastrado, ou o usuário do datasource não tem leitura no grupo. |
 | Todos os hosts em cinza | Hosts sem o item de ping, chave do item diferente da configurada, ou intervalo de coleta maior que **Ping sem dados após**. |
 | Host na lista **Não aparecem no mapa** | Latitude e longitude ausentes, inválidas ou fora do Brasil. O motivo aparece na lista. |
-| Botão de localização sem efeito | O navegador só libera a geolocalização em `https://` ou `localhost`. |
