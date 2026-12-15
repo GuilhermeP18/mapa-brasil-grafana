@@ -6,6 +6,8 @@
   "scripts": {
     "setup": "npm ci --prefix mapa-brasil-interativo && npm ci --prefix plugin",
     "build": "npm run build --prefix mapa-brasil-interativo && npm run build --prefix plugin",
-    "test": "npm test --prefix mapa-brasil-interativo && npm test --prefix plugin"
+    "test": "npm test --prefix mapa-brasil-interativo && npm test --prefix plugin",
+    "test:zabbix": "npm run test:zabbix --prefix plugin --",
+    "test:grafana": "npm run test:grafana --prefix plugin --"
   }
 }
