@@ -2,10 +2,12 @@
 
 ## Requisitos
 
-- Grafana 10.0 ou superior, com acesso administrativo ao servidor. Testado até o 13.4.
+- Grafana 8.0 ou superior, com acesso administrativo ao servidor. Testado até o 13.4.
 - Para a fonte **Grupo do Zabbix**: Zabbix 4.2 ou superior (testado até o 8.0), o plugin Zabbix para Grafana
-  (`alexanderzobnin-zabbix-app`) em uma versão que suporte o seu Zabbix e um datasource do Zabbix configurado. A
-  fonte **Consulta do painel** não depende do Zabbix.
+  (`alexanderzobnin-zabbix-app`) em uma versão que suporte o seu Zabbix e um datasource do Zabbix configurado. Com
+  Zabbix 6.4 a 7.0, é preciso Grafana 9 ou superior; com Zabbix 7.2 ou superior, Grafana 9.3 ou superior (veja a
+  tabela de [compatibilidade](../README.md#compatibilidade)). A fonte
+  **Consulta do painel** não depende do Zabbix.
 - O plugin não é assinado. É preciso liberá-lo explicitamente, e o Grafana Cloud não o aceita.
 
 ## Pacote

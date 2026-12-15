@@ -54,9 +54,21 @@ ambiente de [exemplos](exemplos/README.md).
 
 | Componente | Versões testadas |
 |---|---|
-| Grafana | 10.0, 10.4, 11.6, 12.4 e 13.4 |
+| Grafana | Todas as minors do 8.0 ao 13.4 (último patch de cada uma) |
 | Zabbix (fonte Grupo do Zabbix) | 4.2, 4.4, 5.0, 5.2, 5.4, 6.0, 6.2, 6.4, 7.0, 7.2, 7.4 e 8.0 |
-| Plugin Zabbix para Grafana | A versão mais recente compatível com cada Grafana (4.6.1 no Grafana 10.0; 6.13.0 do 10.4 em diante) |
+| Plugin Zabbix para Grafana | A versão mais recente que cada Grafana instala (veja abaixo) |
+
+O modo Zabbix depende do plugin do Zabbix, e a versão desse plugin depende do Grafana:
+
+| Grafana | Plugin do Zabbix | Zabbix suportado |
+|---|---|---|
+| 8.0 a 8.5 | 4.2.x | 4.2 a 6.2 |
+| 9.0 a 9.2 | 4.3.1 | 4.2 a 7.0 |
+| 9.3 a 10.1 | 4.6.1 | 4.2 a 8.0 |
+| 10.2 em diante | 6.13.0 | 4.2 a 8.0 |
+
+Os plugins do Zabbix mais antigos usam parâmetros que o Zabbix removeu: o login do 4.2.x deixa de funcionar no Zabbix
+6.4, e o 4.3.1 deixa de funcionar no 7.2. Para Zabbix 7.2 ou superior, use Grafana 9.3 ou superior.
 
 A compatibilidade é verificada pelo workflow [Compatibilidade](.github/workflows/compatibilidade.yml), que sobe cada
 versão em contêineres e testa o plugin de ponta a ponta (veja [Desenvolvimento](docs/DESENVOLVIMENTO.md#testes)).
