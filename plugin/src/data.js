@@ -30,6 +30,10 @@ function campo(frame, escolhido, tipo) {
   return frame.fields.find((f) => nomes.includes(f.name.toLowerCase()) || nomes.includes(f.config?.displayName?.toLowerCase()));
 }
 
+// Ate o Grafana 9, field.values e um Vector (le-se com .get(i)); a partir do 10, um array
+const valor = (f, i) => (f ? (typeof f.values.get === 'function' ? f.values.get(i) : f.values[i]) : undefined);
+const todos = (f) => (typeof f.values.toArray === 'function' ? f.values.toArray() : Array.from(f.values));
+
 const numero = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
 
 const AGREGAR = {
@@ -64,24 +68,24 @@ export function deConsulta(series, o) {
     const ufDaSerie = paraUf(fVal?.labels?.[o.campoUf || 'uf'] ?? fVal?.labels?.estado);
 
     if (ufDaSerie && !fUf) {
-      const v = Array.from(fVal.values).map(numero).filter(Number.isFinite);
+      const v = todos(fVal).map(numero).filter(Number.isFinite);
       if (v.length) (porUf[ufDaSerie] ??= []).push(o.agregacao === 'contagem' ? 1 : v[v.length - 1]);
       return;
     }
 
     for (let i = 0; i < frame.length; i++) {
-      const lat = numero(fLat?.values[i]);
-      const lon = numero(fLon?.values[i]);
+      const lat = numero(valor(fLat, i));
+      const lon = numero(valor(fLon, i));
       const temPos = Number.isFinite(lat) && Number.isFinite(lon);
-      const uf = paraUf(fUf?.values[i]) ?? (temPos ? findStateAt(lat, lon, MARGEM_KM)?.uf ?? null : null);
-      const v = fVal ? numero(fVal.values[i]) : NaN;
+      const uf = paraUf(valor(fUf, i)) ?? (temPos ? findStateAt(lat, lon, MARGEM_KM)?.uf ?? null : null);
+      const v = fVal ? numero(valor(fVal, i)) : NaN;
       if (uf) {
         if (o.agregacao === 'contagem') (porUf[uf] ??= []).push(1);
         else if (Number.isFinite(v)) (porUf[uf] ??= []).push(v);
       }
       if (temPos) {
         const d = Number.isFinite(v) && fVal.display ? fVal.display(v) : null;
-        const nome = String(fRot?.values[i] ?? `${lat.toFixed(3)}, ${lon.toFixed(3)}`);
+        const nome = String(valor(fRot, i) ?? `${lat.toFixed(3)}, ${lon.toFixed(3)}`);
         const texto = d ? `${d.prefix ?? ''}${d.text}${d.suffix ?? ''}` : '';
         pontos.push({ id: `${fi}-${i}`, uf, lat, lon, nome, detalhe: texto, cor: d?.color ?? CORES.ponto, destaque: true, peso: v || 0 });
       }
@@ -226,12 +230,26 @@ async function agoraNoServidor() {
   return Date.now() / 1000;
 }
 
+// rota de recursos que funcionou para cada datasource (uid -> url)
+const ROTAS = new Map();
+
 export async function doZabbix(o) {
+  const lista = getDataSourceSrv().getList();
   const ds = o.zabbixUid
-    || getDataSourceSrv().getList().find((d) => d.type === 'alexanderzobnin-zabbix-datasource')?.uid;
-  if (!ds) throw new Error('nenhum datasource do Zabbix neste Grafana');
+    ? lista.find((d) => d.uid === o.zabbixUid) ?? { uid: o.zabbixUid }
+    : lista.find((d) => d.type === 'alexanderzobnin-zabbix-datasource');
+  if (!ds?.uid) throw new Error('nenhum datasource do Zabbix neste Grafana');
+  const porUid = `/api/datasources/uid/${ds.uid}/resources/zabbix-api`;
   const zabbix = async (method, params) => {
-    const r = await getBackendSrv().post(`/api/datasources/uid/${ds}/resources/zabbix-api`, { method, params });
+    let r;
+    try {
+      r = await getBackendSrv().post(ROTAS.get(ds.uid) ?? porUid, { method, params });
+    } catch (e) {
+      // ate o Grafana 8.x a rota de recursos existe so pelo id do datasource
+      if (e?.status !== 404 || ROTAS.has(ds.uid) || ds.id == null) throw e;
+      ROTAS.set(ds.uid, `/api/datasources/${ds.id}/resources/zabbix-api`);
+      r = await getBackendSrv().post(ROTAS.get(ds.uid), { method, params });
+    }
     if (!Array.isArray(r?.result)) throw new Error(`${method}: resposta inesperada do Zabbix`);
     return r.result;
   };

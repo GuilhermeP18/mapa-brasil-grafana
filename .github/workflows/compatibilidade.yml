@@ -13,14 +13,32 @@ permissions:
   contents: read
 
 jobs:
+  versoes:
+    name: Versões
+    runs-on: ubuntu-latest
+    outputs:
+      zabbix: ${{ steps.lista.outputs.zabbix }}
+      grafana: ${{ steps.lista.outputs.grafana }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: lista
+        working-directory: plugin
+        run: |
+          echo "zabbix=$(node test/versoes.mjs zabbix)" >> "$GITHUB_OUTPUT"
+          echo "grafana=$(node test/versoes.mjs grafana)" >> "$GITHUB_OUTPUT"
+
   zabbix:
     name: Zabbix ${{ matrix.zabbix }}
+    needs: versoes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        zabbix: ['4.2', '4.4', '5.0', '5.2', '5.4', '6.0', '6.2', '6.4', '7.0', '7.2', '7.4', '8.0']
+        zabbix: ${{ fromJSON(needs.versoes.outputs.zabbix) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -32,12 +50,13 @@ jobs:
 
   grafana:
     name: Grafana ${{ matrix.grafana }}
+    needs: versoes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        grafana: ['10.0.13', '10.4.19', '11.6.16', '12.4.17', '13.4.0']
+        grafana: ${{ fromJSON(needs.versoes.outputs.grafana) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
