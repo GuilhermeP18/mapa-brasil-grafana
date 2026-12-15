@@ -3,7 +3,7 @@
 // Para cada versão: sobe Zabbix + Grafana 13.4 com o plugin do Zabbix (docker compose), cria hosts com
 // coordenadas, espera o ping e os problemas e roda o doZabbix do plugin pelo proxy do datasource, como no navegador.
 //
-//   node test/zabbix-compat/run.mjs              todas as versões de VERSOES
+//   node test/zabbix-compat/run.mjs              todas as versões de test/versoes.mjs
 //   node test/zabbix-compat/run.mjs 4.2 7.0      só essas
 //   variáveis: PARALELO (padrão 3), MANTER=1 (não derruba a pilha no fim)
 import { build } from 'esbuild';
@@ -13,8 +13,8 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { conectar, semear, versaoMinima } from './seed.mjs';
+import { ZABBIX as VERSOES } from '../versoes.mjs';
 
-export const VERSOES = ['4.2', '4.4', '5.0', '5.2', '5.4', '6.0', '6.2', '6.4', '7.0', '7.2', '7.4', '8.0'];
 const QTD = 30;
 const GRUPO = 'Mapa Brasil - Teste';
 

@@ -4,9 +4,10 @@
 // (rode `npm run build` antes). Cria um dashboard com dois painéis do mapa, um na fonte "Consulta do painel"
 // (TestData) e outro na fonte "Grupo do Zabbix", abre no navegador e confere o que foi desenhado.
 //
-//   node test/grafana-compat/run.mjs                todas as versões de VERSOES
+//   node test/grafana-compat/run.mjs                todas as versões de test/versoes.mjs
 //   node test/grafana-compat/run.mjs 10.4.19        só essa
-//   variáveis: CHROME (caminho do Chrome), PARALELO (padrão 2), MANTER=1, SHOTS=<pasta> (capturas de tela)
+//   variáveis: CHROME (caminho do Chrome), PARALELO (padrão 2), MANTER=1, SHOTS=<pasta> (capturas de tela),
+//   ZABBIX (versão do Zabbix de apoio, padrão 6.0)
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -14,9 +15,11 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { conectar, semear } from '../zabbix-compat/seed.mjs';
+import { GRAFANA as VERSOES } from '../versoes.mjs';
 
-export const VERSOES = ['10.0.13', '10.4.19', '11.6.16', '12.4.17', '13.4.0'];
-const ZABBIX = '7.0';
+// Zabbix 6.0 LTS aceita o login antigo (user) e o novo (username): funciona com o plugin do Zabbix que cada Grafana
+// consegue instalar. O 4.2.x, o único disponível no Grafana 8, não autentica no Zabbix 6.4 ou superior.
+const ZABBIX = process.env.ZABBIX || '6.0';
 const QTD = 30;
 const GRUPO = 'Mapa Brasil - Teste';
 const CSV = 'uf,total\nSP,10\nRJ,5\nMG,3\nBA,1';
@@ -69,14 +72,15 @@ async function subirZabbix() {
 
 // ---------------------------------------------------------------- um Grafana
 async function testar(versao, indice, hosts, navegador, log) {
-  const major = Number(versao.split('.')[0]);
+  const [major, minor] = versao.split('.').map(Number);
+  const preinstalarSync = major > 12 || (major === 12 && minor >= 1); // GF_PLUGINS_PREINSTALL_SYNC existe a partir do 12.1
   const env = {
     ...process.env,
     GF_VERSION: versao,
     GF_PORTA: String(13200 + indice),
     GF_SENHA: randomBytes(12).toString('hex'),
-    GF_INSTALL_PLUGINS: major < 12 ? 'alexanderzobnin-zabbix-app' : '',
-    GF_PREINSTALL: major >= 12 ? 'alexanderzobnin-zabbix-app' : '',
+    GF_INSTALL_PLUGINS: preinstalarSync ? '' : 'alexanderzobnin-zabbix-app',
+    GF_PREINSTALL: preinstalarSync ? 'alexanderzobnin-zabbix-app' : '',
     ZBX_REDE: `${zbxProjeto}_default`,
   };
   const compose = ['compose', '-p', `mapabrasil-gf${versao.replace(/\./g, '')}`, '-f', aqui('docker-compose.yml')];
@@ -108,10 +112,11 @@ async function testar(versao, indice, hosts, navegador, log) {
     await chamar('POST', '/api/datasources', { name: 'Zabbix', type: 'alexanderzobnin-zabbix-datasource', uid: 'zabbix',
       access: 'proxy', url: 'http://web:8080/api_jsonrpc.php', jsonData: { username: 'Admin', trends: false },
       secureJsonData: { password: 'zabbix' } });
-    const ds = { type: testdata, uid: 'testdata' };
+    // antes do Grafana 8.3 o datasource do painel é o nome; depois, uma referência { type, uid }
+    const ds = major === 8 && minor < 3 ? 'TestData' : { type: testdata, uid: 'testdata' };
     await chamar('POST', '/api/dashboards/db', { overwrite: true, dashboard: {
       // atualização automática: o painel do Zabbix só busca de novo a cada atualização do dashboard
-      uid: 'mapa', title: 'Mapa', schemaVersion: 36, refresh: '10s', time: { from: 'now-1h', to: 'now' }, panels: [
+      uid: 'mapa', title: 'Mapa', schemaVersion: 30, refresh: '10s', time: { from: 'now-1h', to: 'now' }, panels: [
         { id: 1, type: 'local-mapabrasil-panel', title: 'Consulta', gridPos: { x: 0, y: 0, w: 12, h: 18 }, datasource: ds,
           targets: [{ refId: 'A', datasource: ds, scenarioId: 'csv_content', csvContent: CSV }], options: { fonte: 'consulta' } },
         { id: 2, type: 'local-mapabrasil-panel', title: 'Zabbix', gridPos: { x: 12, y: 0, w: 12, h: 18 }, datasource: ds,
@@ -125,7 +130,8 @@ async function testar(versao, indice, hosts, navegador, log) {
     await page.goto(`${gf}/d/mapa/mapa?orgId=1&kiosk`, { waitUntil: 'domcontentloaded' });
 
     // painel da consulta: estados coloridos e lista com os valores do CSV
-    const consulta = page.locator('.mbp').filter({ hasText: 'São Paulo' }).first();
+    // o painel da consulta é o único com o cartão "estados"
+    const consulta = page.locator('.mbp').filter({ has: page.locator('.mbp-card', { hasText: 'estados' }) }).first();
     await consulta.waitFor({ timeout: 60000 });
     const preenchidos = await consulta.locator('.bm-state').evaluateAll((els) =>
       els.filter((e) => e.style.getPropertyValue('--bm-fill')).map((e) => e.dataset.uf).sort().join(','));
