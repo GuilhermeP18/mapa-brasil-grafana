@@ -4,6 +4,9 @@
 
 - O build do plugin gera o zip com Node.js e deixa de depender do Python, o que corrige o `npm run build` no Windows.
 - Removidos do painel o botão de localização do usuário e a opção **Botão de localização**.
+- Zoom pela roda do mouse agora é animado (suave) e centrado no cursor.
+- A opção **Zoom com a roda sem Ctrl** passa a se chamar **Zoom com a roda do mouse** e vem ligada por padrão.
+  Painéis já salvos mantêm o valor que tinham.
 
 ## 1.1.1 (14/12/2026)
 

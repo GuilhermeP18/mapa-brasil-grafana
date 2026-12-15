@@ -234,6 +234,7 @@ export const plugin = new PanelPlugin(Painel)
     texto('legenda', 'Título da legenda', '', undefined, ['Mapa']);
     b.addBooleanSwitch({ path: 'lista', name: 'Lista lateral', category: ['Mapa'], defaultValue: true });
     b.addBooleanSwitch({ path: 'rotulos', name: 'Nomes dos estados', category: ['Mapa'], defaultValue: true });
-    b.addBooleanSwitch({ path: 'roda', name: 'Zoom com a roda sem Ctrl', category: ['Mapa'], defaultValue: false });
+    b.addBooleanSwitch({ path: 'roda', name: 'Zoom com a roda do mouse', description: 'Desligado: o zoom pela roda exige Ctrl',
+      category: ['Mapa'], defaultValue: true });
     texto('variavel', 'Variável que recebe a UF clicada', 'Nome de uma variável do dashboard (com "Include All")', undefined, ['Interação']);
   });
