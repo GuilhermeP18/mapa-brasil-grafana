@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { montarZabbix, doZabbix } from '../node_modules/.teste/data.mjs';
+import { montarZabbix, doZabbix, deConsulta } from '../node_modules/.teste/data.mjs';
 
 const AGORA = 1_000_000;
 const host = (id, extra = {}) => ({ hostid: id, name: `H${id}`, maintenance_status: '0', tags: [],
@@ -83,3 +83,32 @@ test('o pedido ao Zabbix muda com o tempo, para nao receber resposta do cache do
   await doZabbix({ grupo: 'g' });
   limites().forEach((limite, i) => assert.notEqual(limite, antes[i]));
 });
+
+test('sem a rota por uid (Grafana 8.x), usa a rota pelo id do datasource', async () => {
+  const urls = [];
+  globalThis.zabbixFalso = async (url, { method }) => {
+    urls.push(url);
+    if (url.includes('/uid/')) throw Object.assign(new Error('Not found'), { status: 404 });
+    return { result: method === 'hostgroup.get' ? [{ groupid: '1' }] : [] };
+  };
+  await doZabbix({ grupo: 'g' });
+  assert.equal(urls[0], '/api/datasources/uid/zabbix/resources/zabbix-api');
+  assert.ok(urls.slice(1).every((u) => u === '/api/datasources/7/resources/zabbix-api'));
+  // a rota que funcionou fica guardada: a proxima atualizacao nao tenta o uid de novo
+  urls.length = 0;
+  await doZabbix({ grupo: 'g' });
+  assert.ok(urls.every((u) => u === '/api/datasources/7/resources/zabbix-api'));
+});
+
+// Grafana 8 e 9 entregam field.values como Vector (.get(i), .toArray()); do 10 em diante, como array
+const vetor = (a) => ({ get: (i) => a[i], toArray: () => [...a], length: a.length });
+for (const [nome, formato] of [['array (Grafana 10+)', (a) => a], ['Vector (Grafana 8 e 9)', vetor]]) {
+  test(`consulta do painel le field.values como ${nome}`, () => {
+    const campo = (name, type, valores) => ({ name, type, config: {}, values: formato(valores) });
+    const frame = { length: 3, fields: [campo('uf', 'string', ['SP', 'RJ', 'SP']), campo('total', 'number', [10, 5, 2]),
+      campo('lat', 'number', [-23.55, -22.9, null]), campo('lon', 'number', [-46.63, -43.17, null])] };
+    const m = deConsulta([frame], { agregacao: 'soma' });
+    assert.deepEqual(m.valores, { SP: 12, RJ: 5 });
+    assert.equal(m.pontos.length, 2);
+  });
+}

@@ -183,7 +183,14 @@ function Painel({ data, options: o, width, height, replaceVariables }) {
   let velho = false;
   if (zabbix) {
     const desde = modelo && zbx.em ? ` Mostrando dados das ${hora(zbx.em)}.` : '';
-    if (zbx.erro) aviso = `Erro ao consultar o Zabbix: ${zbx.erro}.${desde}`;
+    // Plugins do Zabbix antigos usam parametros que o Zabbix removeu: "user" no login (removido no 6.4; plugin 4.2.x,
+    // o unico do Grafana 8) e o token no corpo, "auth" (removido no 7.2; plugin 4.3.x do Grafana 9.0 a 9.2)
+    const dica = /unexpected parameter "user"/.test(zbx.erro)
+      ? ' O plugin do Zabbix instalado não suporta Zabbix 6.4 ou superior; atualize-o (exige Grafana 9 ou superior).'
+      : /unexpected parameter "auth"/.test(zbx.erro)
+        ? ' O plugin do Zabbix instalado não suporta Zabbix 7.2 ou superior; atualize-o (exige Grafana 9.3 ou superior).'
+        : '';
+    if (zbx.erro) aviso = `Erro ao consultar o Zabbix: ${zbx.erro}.${dica}${desde}`;
     else if (desde && agora - zbx.em > limiteMs) aviso = `Sem atualização há ${Math.floor((agora - zbx.em) / 60000)} min.${desde}`;
     velho = !!(aviso && desde);
   } else if (data.state === 'Error') {
